@@ -22,6 +22,13 @@ service cloud.firestore {
     function agenceRecap() { return get(ficheRecap()).data.agence; }
     function montantRecap(c) { return request.resource.data[c] is number && request.resource.data[c] >= 0 && request.resource.data[c] <= 999999; }
     function nbRecap(c) { return !(c in request.resource.data) || (request.resource.data[c] is int && request.resource.data[c] >= 0 && request.resource.data[c] <= 999); }
+    // Date du jour à Paris (UTC+1 l'hiver, UTC+2 l'été) : une secrétaire n'envoie
+    // et ne corrige que le récap du jour même.
+    function jourDecale(h) {
+      let t = request.time + duration.value(h, 'h');
+      return string(t.year()) + '-' + (t.month() < 10 ? '0' : '') + string(t.month()) + '-' + (t.day() < 10 ? '0' : '') + string(t.day());
+    }
+    function duJour(d) { return d == jourDecale(1) || d == jourDecale(2); }
     function texteRecap(c, max) { return request.resource.data[c] is string && request.resource.data[c].size() <= max; }
     // Noms des agences : lisibles par le rappel automatique du soir.
     match /recap_agences/{id} {
@@ -39,20 +46,24 @@ service cloud.firestore {
       allow create, update: if secretaireRecap()
         && request.resource.data.keys().hasOnly(['agence', 'date'])
         && request.resource.data.agence == agenceRecap()
-        && request.resource.data.date is string && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.date is string && duJour(request.resource.data.date)
         && id == request.resource.data.agence + '_' + request.resource.data.date;
     }
     match /recap_jours/{id} {
       allow read, write: if proprietaire();
       allow create, update: if secretaireRecap()
-        && request.resource.data.keys().hasOnly(['agence', 'date', 'mois', 'inscriptions', 'especes', 'cheques', 'cb', 'virements', 'cpf', 'insc_b', 'insc_a2', 'insc_bsr', 'note', 'par', 'maj'])
+        && request.resource.data.keys().hasOnly(['agence', 'date', 'mois', 'inscriptions', 'especes', 'cheques', 'cb', 'virements', 'cpf', 'insc_b', 'insc_a2', 'insc_bsr', 'sorties', 'remb', 'dep', 'note', 'par', 'maj'])
         && request.resource.data.agence == agenceRecap()
         && request.resource.data.mois is string && request.resource.data.mois.matches('^[0-9]{4}-[0-9]{2}$')
         && request.resource.data.date is string && request.resource.data.date.matches(request.resource.data.mois + '-[0-9]{2}')
+        && duJour(request.resource.data.date)
         && id == request.resource.data.agence + '_' + request.resource.data.date
         && request.resource.data.inscriptions is int && request.resource.data.inscriptions >= 0 && request.resource.data.inscriptions <= 999
         && montantRecap('especes') && montantRecap('cheques') && montantRecap('cb') && montantRecap('virements')
         && nbRecap('insc_b') && nbRecap('insc_a2') && nbRecap('insc_bsr')
+        && (!('sorties' in request.resource.data) || (request.resource.data.sorties is list && request.resource.data.sorties.size() <= 15))
+        && (!('remb' in request.resource.data) || montantRecap('remb'))
+        && (!('dep' in request.resource.data) || montantRecap('dep'))
         && (!('cpf' in request.resource.data) || montantRecap('cpf'))
         && texteRecap('note', 300) && texteRecap('par', 60)
         && request.resource.data.maj == request.time;

@@ -68,6 +68,18 @@ button:disabled{opacity:.5;cursor:default}
 .jins{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
 .jins span{background:var(--bg);border-radius:99px;padding:6px 12px;font-size:14px}.jins b{font-weight:600}
 .jno{color:var(--wait);font-weight:500;margin-top:6px}
+.sorties{margin-top:14px;border:1px solid var(--line);border-radius:18px;padding:14px}
+.sorties .ajout{width:100%;min-height:46px;margin-top:6px;font-size:15px}
+.so{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 40px;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.so select,.so input{min-height:44px;padding:8px 10px;font-size:15px}
+.so .mt{position:relative}.so .mt input{padding-right:26px;text-align:right}.so .mt span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute)}
+.so .ty{grid-column:1/3;grid-row:1}.so .mo{grid-column:1;grid-row:2}.so .mt{grid-column:2/4;grid-row:2}.so .mf{grid-column:1/4;grid-row:3}
+.hero .net{display:block;margin-top:6px}.hero .net strong{font-weight:700}
+.so .del{grid-row:1;grid-column:3;width:40px;min-height:40px;padding:0;align-self:center;background:transparent;color:var(--err);border:1px solid var(--line);font-size:18px}
+.tl.moins b{color:var(--err)}.tl.moins span::before{background:var(--err)}
+.tl.sub{border-bottom:0;border-top:1px solid var(--ink);padding-top:10px;margin-top:2px}.tl.sub span{font-weight:600}.tl.sub span::before{display:none}
+.tl.caisse span::before{background:var(--esp)}.tl.caisse{color:var(--mute);font-size:14px}
+.solist{margin:8px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}.solist li{padding:3px 0}.solist b{color:var(--err);font-weight:600}
 .totx{margin:18px 0 14px;padding:14px 4px 0;border-top:1px solid var(--line)}
 .totx-h{font-weight:500;font-size:14px;color:var(--mute);margin-bottom:4px}
 .tl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
@@ -124,6 +136,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 .add{display:flex;gap:10px;flex-wrap:wrap}.add input{flex:1 1 200px}
 .empty{text-align:center;color:var(--mute);padding:18px}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
+#horsligne{position:sticky;top:0;z-index:5;margin:10px auto 0;max-width:760px;padding:10px 16px;border-radius:14px;background:color-mix(in srgb,var(--wait) 18%,var(--card));color:var(--ink);font-size:14px;font-weight:500;text-align:center}
 #chargement{text-align:center;color:var(--mute);padding:40px 0}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
@@ -138,6 +151,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <nav id="nav" hidden><a href="#saisie" id="n-saisie">Récap du soir</a><a href="#tableau" id="n-tableau">Mes chiffres</a><a href="#reglages" id="n-reglages">Réglages</a></nav>
 </header>
 
+<div id="horsligne" hidden>Pas de réseau : tu peux remplir ton récap, il partira tout seul dès que la connexion revient.</div>
 <main>
 <p id="chargement">Chargement…</p>
 
@@ -167,9 +181,11 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 </div>
 <div class="insc"><div class="insc-h"><span>Inscriptions</span><b id="r-inscr-tot">0</b></div><div id="r-insc"></div></div>
 <div class="tiles" id="r-tiles"></div>
+<div class="sorties"><div class="totx-h">Remboursements et dépenses</div><div id="r-sorties"></div><button type="button" class="soft ajout" id="r-sort-add">+ Ajouter un remboursement ou une dépense</button></div>
 <div class="totx"><div class="totx-h">Totaux de la journée</div><div id="r-totaux"></div></div>
 <button type="submit" class="big" id="r-save">Envoyer mon récap</button>
 <p id="r-msg" class="msg" role="status"></p>
+<p class="note" id="r-jour-note" hidden style="text-align:center">Le récap s'envoie et se corrige seulement le jour même. Après minuit, il n'est plus modifiable.</p>
 <details>
 <summary>Prénom et remarque (facultatif)</summary>
 <div class="stackf" style="padding-bottom:6px">
@@ -253,7 +269,20 @@ const MODES=[
  {k:'cpf',l:'CPF',c:'cpf',id:'r-cpf',i:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v5"/>'}];
 const PERMIS=[{k:'insc_b',l:'Permis B',c:'B'},{k:'insc_a2',l:'Permis A2',c:'A2'},{k:'insc_bsr',l:'BSR',c:'BSR'}];
 const detIns=S=>PERMIS.map(p=>p.c+' '+(S[p.k]||0)).join(' · ');
-const listeTotaux=(S,lab)=>MODES.map(m=>`<div class="tl" style="--c:var(--${m.c})"><span>Total ${m.l.toLowerCase().replace('cpf','CPF')}</span><b>${eur(S[m.k]||0)}</b></div>`).join('')+`<div class="tl all"><span>${lab}</span><b>${eur(MODES.reduce((s,m)=>s+(S[m.k]||0),0))}</b></div>`;
+const SORT_TYPES=[{k:'remb',l:'Remboursement élève'},{k:'carbu',l:'Carburant'},{k:'fourn',l:'Fournitures'},{k:'entretien',l:'Entretien véhicule'},{k:'examen',l:"Frais d'examen"},{k:'autre',l:'Autre dépense'}];
+const SORT_MODES=[{k:'especes',l:'En espèces'},{k:'cheques',l:'Par chèque'},{k:'cb',l:'Par carte'},{k:'virements',l:'Par virement'}];
+const typeL=k=>(SORT_TYPES.find(t=>t.k===k)||{l:'Dépense'}).l,modeL=k=>(SORT_MODES.find(t=>t.k===k)||{l:''}).l;
+const totSorties=L=>{const o={remb:0,dep:0,esp:0};(L||[]).forEach(x=>{const m=+x.montant||0;if(x.type==='remb')o.remb+=m;else o.dep+=m;if(x.mode==='especes')o.esp+=m});return o};
+const listeTotaux=(S,lab,labNet)=>{const T=MODES.reduce((s,m)=>s+(S[m.k]||0),0),remb=S.remb||0,dep=S.dep||0;
+  let h=MODES.map(m=>`<div class="tl" style="--c:var(--${m.c})"><span>Total ${m.l.toLowerCase().replace('cpf','CPF')}</span><b>${eur(S[m.k]||0)}</b></div>`).join('');
+  if(!remb&&!dep)return h+`<div class="tl all"><span>${lab}</span><b>${eur(T)}</b></div>`;
+  h+=`<div class="tl sub"><span>Total encaissé</span><b>${eur(T)}</b></div>`;
+  if(remb)h+=`<div class="tl moins"><span>Remboursements</span><b>− ${eur(remb)}</b></div>`;
+  if(dep)h+=`<div class="tl moins"><span>Dépenses</span><b>− ${eur(dep)}</b></div>`;
+  h+=`<div class="tl all"><span>${labNet||'Net'}</span><b>${eur(T-remb-dep)}</b></div>`;
+  if(S.sortEsp)h+=`<div class="tl caisse"><span>Espèces restant en caisse</span><b>${eur((S.especes||0)-S.sortEsp)}</b></div>`;
+  return h};
+const listeSorties=L=>(L&&L.length)?`<ul class="solist">${L.map(x=>`<li>${esc(typeL(x.type))} · ${esc(modeL(x.mode))} : <b>− ${eur(+x.montant||0)}</b>${x.motif?' — '+esc(x.motif):''}</li>`).join('')}</ul>`:'';
 const ico=m=>`<span class="ic">${SV}${m.i}</svg></span>`;
 const tot=r=>MODES.reduce((s,m)=>s+(r[m.k]||0),0);
 const CHECK=SV+'<path d="M5 12l5 5L20 7"/></svg>',CLOCK=SV+'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -265,6 +294,9 @@ if(!cfg||!cfg.apiKey){$('chargement').textContent='Appli pas encore reliée à F
 firebase.initializeApp(cfg);
 const auth=firebase.auth(),fs=firebase.firestore();
 if(cfg.emulator){auth.useEmulator('http://'+cfg.emulator.auth,{disableWarnings:true});const [h,p]=cfg.emulator.firestore.split(':');fs.useEmulator(h,+p)}
+// Hors connexion : Firebase garde une copie locale et met les envois en attente.
+fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+if('serviceWorker' in navigator&&!cfg.emulator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const C={ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois')};
 
 let role=null,moi=null,maFiche=null,agences=[],secretaires=[],recapsMois=[],recapsJour=[],unsubs=[],unsubMois=null;
@@ -317,19 +349,26 @@ auth.onAuthStateChanged(async u=>{
 $('r-tiles').innerHTML=MODES.map(m=>`<div class="tile" style="--c:var(--${m.c})"><label class="h" for="${m.id}">${ico(m)}${m.l}</label><div class="m"><input id="${m.id}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"><span>€</span></div></div>`).join('');
 $('r-date').value=today();
 try{$('r-par').value=localStorage.getItem('recap-par')||''}catch(e){}
-const majTotal=()=>{const o={};MODES.forEach(m=>o[m.k]=num($(m.id).value));$('r-totaux').innerHTML=listeTotaux(o,'Total de tout')};
+const ligneSortie=(x={})=>{const d=document.createElement('div');d.className='so';
+  d.innerHTML=`<select class="ty" aria-label="Type">${SORT_TYPES.map(t=>`<option value="${t.k}"${x.type===t.k?' selected':''}>${t.l}</option>`).join('')}</select><select class="mo" aria-label="Payé en">${SORT_MODES.map(t=>`<option value="${t.k}"${x.mode===t.k?' selected':''}>${t.l}</option>`).join('')}</select><button type="button" class="del" aria-label="Supprimer cette ligne">✕</button><div class="mt"><input class="mn" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Montant" value="${x.montant||''}" aria-label="Montant"><span>€</span></div><input class="mf" type="text" maxlength="80" placeholder="Motif (facultatif)" value="${esc(x.motif||'')}" aria-label="Motif">`;
+  $('r-sorties').appendChild(d)};
+const lireSorties=()=>[...document.querySelectorAll('#r-sorties .so')].map(d=>({type:d.querySelector('.ty').value,mode:d.querySelector('.mo').value,montant:Math.min(999999,Math.round(num(d.querySelector('.mn').value)*100)/100),motif:d.querySelector('.mf').value.trim().slice(0,80)})).filter(x=>x.montant>0).slice(0,15);
+$('r-sort-add').addEventListener('click',()=>{ligneSortie();majTotal();const l=$('r-sorties').lastElementChild.querySelector('.mn');l.focus()});
+$('r-sorties').addEventListener('click',e=>{const b=e.target.closest('.del');if(b){b.closest('.so').remove();majTotal()}});
+$('r-sorties').addEventListener('input',()=>majTotal());$('r-sorties').addEventListener('change',()=>majTotal());
+const majTotal=()=>{const o={};MODES.forEach(m=>o[m.k]=num($(m.id).value));const t=totSorties(lireSorties());o.remb=t.remb;o.dep=t.dep;o.sortEsp=t.esp;$('r-totaux').innerHTML=listeTotaux(o,'Total de tout','Net de la journée')};
 MODES.forEach(m=>$(m.id).addEventListener('input',majTotal));
 $('r-insc').innerHTML=PERMIS.map(p=>`<div class="step"><span>${p.l}</span><span class="ctl"><button type="button" class="soft" data-p="${p.k}" data-d="-1" aria-label="Une inscription ${p.l} de moins">−</button><input id="r-${p.k}" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="Inscriptions ${p.l}"><button type="button" data-p="${p.k}" data-d="1" aria-label="Une inscription ${p.l} de plus">+</button></span></div>`).join('');
 const insVal=k=>Math.max(0,Math.min(999,Math.round(num($('r-'+k).value))));
 const majIns=()=>{$('r-inscr-tot').textContent=PERMIS.reduce((s,p)=>s+insVal(p.k),0)};
 $('r-insc').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const i=$('r-'+b.dataset.p);i.value=Math.max(0,(parseInt(i.value)||0)+ +b.dataset.d);majIns()});
 $('r-insc').addEventListener('input',majIns);
-function viderForm(){PERMIS.forEach(p=>$('r-'+p.k).value=0);majIns();MODES.forEach(m=>$(m.id).value='');$('r-note').value='';majTotal();$('r-save').textContent='Envoyer mon récap'}
+function viderForm(){PERMIS.forEach(p=>$('r-'+p.k).value=0);majIns();MODES.forEach(m=>$(m.id).value='');$('r-sorties').innerHTML='';$('r-note').value='';majTotal();$('r-save').textContent='Envoyer mon récap'}
 let prerempli=false;
 function remplir(r){
   if(!r){if(prerempli)viderForm();prerempli=false;$('r-save').textContent='Envoyer mon récap';msg('r-msg','');return}
   prerempli=true;
-  const det=PERMIS.some(p=>p.k in r);PERMIS.forEach((p,i)=>$('r-'+p.k).value=det?(r[p.k]||0):(i===0?(r.inscriptions||0):0));majIns();MODES.forEach(m=>$(m.id).value=r[m.k]||'');$('r-note').value=r.note||'';majTotal();
+  const det=PERMIS.some(p=>p.k in r);PERMIS.forEach((p,i)=>$('r-'+p.k).value=det?(r[p.k]||0):(i===0?(r.inscriptions||0):0));majIns();MODES.forEach(m=>$(m.id).value=r[m.k]||'');$('r-sorties').innerHTML='';(r.sorties||[]).forEach(ligneSortie);$('r-note').value=r.note||'';majTotal();
   $('r-save').textContent='Mettre à jour le récap';msg('r-msg','Déjà envoyé'+(r.par?' par '+r.par:'')+' : tu peux corriger et renvoyer.');
 }
 function chargerExistant(){
@@ -341,17 +380,31 @@ $('r-agence').addEventListener('change',chargerExistant);
 $('r-date').addEventListener('change',()=>{role==='patronne'?chargerExistant():(viderForm(),msg('r-msg',''))});
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
+  if(role==='secretaire'&&$('r-date').value!==today()){$('r-date').value=today();viderForm();return msg('r-msg','C\'est un nouveau jour : le récap d\'hier n\'est plus modifiable. Remplis celui d\'aujourd\'hui.','err')}
   const ag=role==='secretaire'?maFiche.agence:$('r-agence').value,d=$('r-date').value;
   if(!ag)return msg('r-msg','Choisis l\'agence.','err');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return msg('r-msg','Choisis le jour.','err');
   const par=$('r-par').value.trim().slice(0,60);try{localStorage.setItem('recap-par',par)}catch(err){}
   const r={agence:ag,date:d,mois:d.slice(0,7),inscriptions:Math.min(999,PERMIS.reduce((s,p)=>s+insVal(p.k),0)),...Object.fromEntries(PERMIS.map(p=>[p.k,insVal(p.k)])),note:$('r-note').value.trim().slice(0,300),par,maj:firebase.firestore.FieldValue.serverTimestamp()};
   MODES.forEach(m=>r[m.k]=Math.min(999999,num($(m.id).value)));
+  const so=lireSorties(),ts=totSorties(so);r.sorties=so;r.remb=Math.round(ts.remb*100)/100;r.dep=Math.round(ts.dep*100)/100;
   $('r-save').disabled=true;msg('r-msg','Envoi…');
-  try{await C.jours.doc(ag+'_'+d).set(r);C.envois.doc(ag+'_'+d).set({agence:ag,date:d}).catch(()=>{});msg('r-msg','Merci, ton récap est envoyé ! ('+eur(tot(r))+')','ok');$('r-save').textContent='Mettre à jour le récap'}
-  catch(err){msg('r-msg','Envoi refusé. Vérifie ta connexion, ou demande à ta responsable de vérifier ton accès.','err')}
+  const montant=eur(tot(r)-r.remb-r.dep)+(r.remb||r.dep?' net':'');
+  const envoi=C.jours.doc(ag+'_'+d).set(r);C.envois.doc(ag+'_'+d).set({agence:ag,date:d}).catch(()=>{});
+  const fini=()=>{msg('r-msg','Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
+  const refuse=()=>msg('r-msg','Envoi refusé. Le récap ne peut être envoyé que le jour même ; sinon, demande à ta responsable de vérifier ton accès.','err');
+  // Sans réseau (ou réseau très lent), l'envoi reste en attente sur le téléphone et part tout seul plus tard.
+  const attente=new Promise(ok=>setTimeout(()=>ok('attente'),navigator.onLine?8000:300));
+  try{
+    if(await Promise.race([envoi.then(()=>'ok'),attente])==='attente'){
+      msg('r-msg','Pas de réseau : ton récap ('+montant+') est gardé sur le téléphone et partira tout seul dès que la connexion revient, avant minuit.','ok');
+      $('r-save').textContent='Mettre à jour le récap';envoi.then(fini,refuse);
+    }else fini();
+  }catch(err){refuse()}
   $('r-save').disabled=false;
 });
+
+const majReseau=()=>{$('horsligne').hidden=navigator.onLine};addEventListener('online',majReseau);addEventListener('offline',majReseau);majReseau();
 
 // ---------- secrétaire ----------
 async function demarrerSecretaire(){
@@ -359,6 +412,7 @@ async function demarrerSecretaire(){
   try{const a=await C.ag.doc(maFiche.agence).get();if(a.exists)nom=a.data().nom}catch(e){}
   $('r-agence').innerHTML=`<option value="${esc(maFiche.agence)}">${esc(nom)}</option>`;$('r-agence').disabled=true;
   $('r-soir').hidden=true;
+  $('r-date').value=today();$('r-date').disabled=true;$('r-jour-note').hidden=false;
   if(maFiche.nom&&!$('r-par').value)$('r-par').value=maFiche.nom;
   route();
 }
@@ -437,7 +491,7 @@ function renderJour(){
 
 // ---------- mes chiffres ----------
 const filtres=()=>{const f=$('t-agence').value;return recapsMois.filter(r=>!f||r.agence===f)};
-const somme=rs=>{const S={inscriptions:0};MODES.forEach(m=>S[m.k]=0);PERMIS.forEach(p=>S[p.k]=0);rs.forEach(r=>{S.inscriptions+=r.inscriptions||0;PERMIS.forEach(p=>S[p.k]+=r[p.k]||0);MODES.forEach(m=>S[m.k]+=r[m.k]||0)});return S};
+const somme=rs=>{const S={inscriptions:0,remb:0,dep:0,sortEsp:0,parType:{}};MODES.forEach(m=>S[m.k]=0);PERMIS.forEach(p=>S[p.k]=0);rs.forEach(r=>{S.inscriptions+=r.inscriptions||0;S.remb+=r.remb||0;S.dep+=r.dep||0;(r.sorties||[]).forEach(x=>{S.parType[x.type]=(S.parType[x.type]||0)+(+x.montant||0);if(x.mode==='especes')S.sortEsp+=+x.montant||0});PERMIS.forEach(p=>S[p.k]+=r[p.k]||0);MODES.forEach(m=>S[m.k]+=r[m.k]||0)});return S};
 let jour=today(),recapsPrec=[],precPour='';
 const moisPrec=m=>{const [y,mo]=m.split('-').map(Number),d=new Date(y,mo-2,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
 const evol=(a,b)=>!b?(a?'nouveau':'='):(a>=b?'+':'−')+Math.round(Math.abs(a-b)/b*100)+' %';
@@ -455,8 +509,8 @@ function renderJour2(){
     if(!r)return`<div class="jag"><div class="top"><b>${esc(nomAg(id))}</b></div><p class="jno">Pas encore de récap ce jour-là.</p></div>`;
     return`<div class="jag"><div class="top"><b>${esc(nomAg(id))}</b><span>${r.par?'envoyé par '+esc(r.par):''}</span></div>
     <div class="jins"><span><b>${+r.inscriptions||0}</b> inscription${(+r.inscriptions||0)>1?'s':''}</span>${PERMIS.map(p=>`<span>${p.c} <b>${+r[p.k]||0}</b></span>`).join('')}</div>
-    ${listeTotaux(r,'Total de tout')}${r.note?`<p class="note">« ${esc(r.note)} »</p>`:''}</div>`}).join('');
-  if(ids.length>1&&rs.length){const S=somme(rs.filter(r=>ids.includes(r.agence)));h+=`<div class="jag"><div class="top"><b>Toutes les agences</b><span>${S.inscriptions} inscription${S.inscriptions>1?'s':''} (${detIns(S)})</span></div>${listeTotaux(S,'Total de tout')}</div>`}
+    ${listeTotaux({...r,sortEsp:totSorties(r.sorties).esp},'Total de tout','Net de la journée')}${listeSorties(r.sorties)}${r.note?`<p class="note">« ${esc(r.note)} »</p>`:''}</div>`}).join('');
+  if(ids.length>1&&rs.length){const S=somme(rs.filter(r=>ids.includes(r.agence)));h+=`<div class="jag"><div class="top"><b>Toutes les agences</b><span>${S.inscriptions} inscription${S.inscriptions>1?'s':''} (${detIns(S)})</span></div>${listeTotaux(S,'Total de tout','Net de la journée')}</div>`}
   $('j-corps').innerHTML=h||'<p class="empty">Aucune agence.</p>';
 }
 const jourDecale=n=>{const [y,m,d]=jour.split('-').map(Number),x=new Date(y,m-1,d+n);jour=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
@@ -467,24 +521,24 @@ function renderTableau(){
   const [y,mo]=mois.split('-');
   $('t-mois-l').textContent=new Date(+y,+mo-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   const rs=filtres(),S=somme(rs),T=tot(S);
-  $('t-hero').innerHTML=`<div><small>Encaissé ce mois-ci</small><b>${eur(T)}</b></div><div class="ins"><b>${S.inscriptions}</b><small>inscription${S.inscriptions>1?'s':''}</small><small class="det">${detIns(S)}</small></div>${comparaison(S,T)}`;
-  $('t-totaux').innerHTML=listeTotaux(S,'Total de tout');
+  $('t-hero').innerHTML=`<div><small>Encaissé ce mois-ci</small><b>${eur(T)}</b>${S.remb||S.dep?`<small class="net">Net après remboursements et dépenses : <strong>${eur(T-S.remb-S.dep)}</strong></small>`:''}</div><div class="ins"><b>${S.inscriptions}</b><small>inscription${S.inscriptions>1?'s':''}</small><small class="det">${detIns(S)}</small></div>${comparaison(S,T)}`;
+  $('t-totaux').innerHTML=listeTotaux(S,'Total de tout','Net du mois')+(Object.keys(S.parType).length?`<div class="totx-h" style="margin-top:16px">Détail des sorties</div>${SORT_TYPES.filter(t=>S.parType[t.k]).map(t=>`<div class="tl moins"><span>${t.l}</span><b>− ${eur(S.parType[t.k])}</b></div>`).join('')}`:'');
   $('t-tiles').innerHTML=MODES.map(m=>`<div class="tile" style="--c:var(--${m.c})"><div class="h">${ico(m)}${m.l}</div><div class="v">${eur(S[m.k])}</div><div class="p">${T?Math.round(S[m.k]/T*100):0} % du total</div></div>`).join('');
   const ids=$('t-agence').value?[$('t-agence').value]:[...new Set([...agences.map(a=>a.id),...rs.map(r=>r.agence)])];
   $('t-ag').innerHTML=ids.map(id=>{const x=rs.filter(r=>r.agence===id),s=somme(x),t=tot(s);
     return`<div class="agc"><div class="top"><b>${esc(nomAg(id))}</b><span>${s.inscriptions} inscription${s.inscriptions>1?'s':''} (${detIns(s)}) · ${x.length} jour${x.length>1?'s':''}</span></div><div class="t">${eur(t)}</div><div class="bar">${MODES.map(m=>`<i style="--c:var(--${m.c});width:${t?(s[m.k]/t*100).toFixed(1):0}%"></i>`).join('')}</div><div class="leg">${MODES.map(m=>`<span style="--c:var(--${m.c})">${m.l} ${eur(s[m.k])}</span>`).join('')}</div></div>`}).join('')||'<p class="empty">Aucune agence.</p>';
   const tri=[...rs].sort((a,b)=>b.date.localeCompare(a.date)||nomAg(a.agence).localeCompare(nomAg(b.agence)));
   $('t-nb').textContent=rs.length+' récap'+(rs.length>1?'s':'')+' ce mois-ci';
-  $('t-jours').innerHTML='<thead><tr><th>Jour</th><th class="l">Agence</th><th>Inscr.</th><th>B</th><th>A2</th><th>BSR</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Virements</th><th>CPF</th><th>Total</th><th class="l">Par</th><th class="l">Remarque</th></tr></thead><tbody>'+
-    (tri.map(r=>`<tr><td>${esc(frDate(r.date))}</td><td class="l">${esc(nomAg(r.agence))}</td><td>${+r.inscriptions||0}</td>${PERMIS.map(p=>`<td>${+r[p.k]||0}</td>`).join('')}<td>${eur(r.especes)}</td><td>${eur(r.cheques)}</td><td>${eur(r.cb)}</td><td>${eur(r.virements)}</td><td>${eur(r.cpf)}</td><td><b>${eur(tot(r))}</b></td><td class="l">${esc(r.par)}</td><td class="l">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="14">Rien pour ce mois.</td></tr>')+'</tbody>'+
-    (rs.length?`<tfoot><tr><td><b>Total</b></td><td class="l"></td><td><b>${S.inscriptions}</b></td>${PERMIS.map(p=>`<td><b>${S[p.k]}</b></td>`).join('')}${MODES.map(m=>`<td><b>${eur(S[m.k])}</b></td>`).join('')}<td><b>${eur(T)}</b></td><td class="l"></td><td class="l"></td></tr></tfoot>`:'');
+  $('t-jours').innerHTML='<thead><tr><th>Jour</th><th class="l">Agence</th><th>Inscr.</th><th>B</th><th>A2</th><th>BSR</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Virements</th><th>CPF</th><th>Total</th><th>Rembours.</th><th>Dépenses</th><th>Net</th><th class="l">Par</th><th class="l">Remarque</th></tr></thead><tbody>'+
+    (tri.map(r=>`<tr><td>${esc(frDate(r.date))}</td><td class="l">${esc(nomAg(r.agence))}</td><td>${+r.inscriptions||0}</td>${PERMIS.map(p=>`<td>${+r[p.k]||0}</td>`).join('')}<td>${eur(r.especes)}</td><td>${eur(r.cheques)}</td><td>${eur(r.cb)}</td><td>${eur(r.virements)}</td><td>${eur(r.cpf)}</td><td><b>${eur(tot(r))}</b></td><td>${eur(r.remb)}</td><td>${eur(r.dep)}</td><td><b>${eur(tot(r)-(r.remb||0)-(r.dep||0))}</b></td><td class="l">${esc(r.par)}</td><td class="l">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="17">Rien pour ce mois.</td></tr>')+'</tbody>'+
+    (rs.length?`<tfoot><tr><td><b>Total</b></td><td class="l"></td><td><b>${S.inscriptions}</b></td>${PERMIS.map(p=>`<td><b>${S[p.k]}</b></td>`).join('')}${MODES.map(m=>`<td><b>${eur(S[m.k])}</b></td>`).join('')}<td><b>${eur(T)}</b></td><td><b>${eur(S.remb)}</b></td><td><b>${eur(S.dep)}</b></td><td><b>${eur(T-S.remb-S.dep)}</b></td><td class="l"></td><td class="l"></td></tr></tfoot>`:'');
 }
 $('t-agence').addEventListener('change',renderTableau);
 const decale=n=>{const [y,m]=mois.split('-').map(Number),d=new Date(y,m-1+n,1);mois=d.getFullYear()+'-'+pad(d.getMonth()+1);jour=mois===today().slice(0,7)?today():mois+'-01';recapsMois=[];renderTableau();ecouterMois()};
 $('t-prev').addEventListener('click',()=>decale(-1));$('t-next').addEventListener('click',()=>decale(1));
 $('t-copy').addEventListener('click',async()=>{
   const rs=[...filtres()].sort((a,b)=>a.date.localeCompare(b.date)),v=n=>String(n||0).replace('.',',');
-  const txt=['Date\tAgence\tInscriptions\tPermis B\tA2\tBSR\tEspèces\tChèques\tCB\tVirements\tCPF\tTotal\tSaisi par\tRemarque',...rs.map(r=>[frDate(r.date),nomAg(r.agence),r.inscriptions||0,...PERMIS.map(p=>r[p.k]||0),v(r.especes),v(r.cheques),v(r.cb),v(r.virements),v(r.cpf),v(tot(r)),r.par||'',(r.note||'').replace(/\s+/g,' ')].join('\t')),(()=>{const S=somme(rs);return['Total','',S.inscriptions,...PERMIS.map(p=>S[p.k]),...MODES.map(m=>v(S[m.k])),v(tot(S)),'',''].join('\t')})()].join('\n');
+  const txt=['Date\tAgence\tInscriptions\tPermis B\tA2\tBSR\tEspèces\tChèques\tCB\tVirements\tCPF\tTotal encaissé\tRemboursements\tDépenses\tNet\tSaisi par\tRemarque',...rs.map(r=>[frDate(r.date),nomAg(r.agence),r.inscriptions||0,...PERMIS.map(p=>r[p.k]||0),v(r.especes),v(r.cheques),v(r.cb),v(r.virements),v(r.cpf),v(tot(r)),v(r.remb),v(r.dep),v(tot(r)-(r.remb||0)-(r.dep||0)),r.par||'',(r.note||'').replace(/\s+/g,' ')].join('\t')),(()=>{const S=somme(rs);return['Total','',S.inscriptions,...PERMIS.map(p=>S[p.k]),...MODES.map(m=>v(S[m.k])),v(tot(S)),v(S.remb),v(S.dep),v(tot(S)-S.remb-S.dep),'',''].join('\t')})()].join('\n');
   const b=$('t-copy');
   try{await navigator.clipboard.writeText(txt);b.textContent='Copié !'}catch(e){b.textContent='Copie refusée'}
   setTimeout(()=>b.textContent='Copier pour Excel',2500);
