@@ -107,6 +107,19 @@ button:disabled{opacity:.5;cursor:default}
 .col.cur i{background:var(--vir)}
 .col em{font-style:normal;font-size:10px;color:var(--mute);white-space:nowrap}.col.cur em{color:var(--ink);font-weight:600}
 .col small{font-size:11px;color:var(--mute)}
+.cpf-add{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:14px}
+.cpf-add input#c-nom{grid-column:1/-1}.cpf-add button{min-height:48px}
+.cpf-add .chp{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.cpf-add .chp input{border:0;background:transparent;padding:10px 0;min-height:44px;width:100%;text-align:right}
+.cpf-add .chp span{color:var(--mute)}
+.cpfl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.cpfl .n{font-weight:500}.cpfl .n small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.cpfl .act{display:flex;align-items:center;gap:8px}.cpfl .act b{font-variant-numeric:tabular-nums}
+.cpfl button{min-height:42px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.cpfl .n b.m{display:block;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.cpfl button.ok{background:var(--cpf);color:#fff}
+.cpf-tot{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0 8px}.cpf-tot span{color:var(--mute)}
+.cpf-tot b{font:400 28px/1 "DM Serif Display",serif;color:var(--cpf)}
 .calc{margin-top:10px;border-radius:14px;background:var(--bg);padding:10px 14px;font-size:14px}
 .calc div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;color:var(--mute)}
 .calc div b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
@@ -275,6 +288,16 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <div class="card donut-card" style="margin-top:14px"><h2>Répartition des inscriptions</h2><div id="t-cam-ins"></div></div>
 <div class="card" style="margin-top:14px"><h2>Totaux du mois <span id="t-tot-ag" style="color:var(--mute)"></span></h2><div id="t-totaux"></div></div>
 <div class="card" style="margin-top:14px"><h2>Bilan du mois</h2><div id="t-bilan"></div></div>
+<div class="card" style="margin-top:14px"><h2>CPF à recevoir</h2>
+<div id="c-tot"></div><div id="c-list"></div>
+<form id="cf" class="cpf-add" novalidate>
+<input id="c-nom" type="text" maxlength="60" placeholder="Élève ou n° de dossier" aria-label="Élève ou numéro de dossier CPF">
+<div class="chp"><input id="c-mt" type="text" inputmode="decimal" placeholder="Montant" aria-label="Montant CPF attendu"><span>€</span></div>
+<button type="submit">Ajouter</button>
+</form>
+<p id="c-msg" class="msg" role="status"></p>
+<details id="c-recus-box" hidden style="margin-top:10px"><summary>Déjà reçus</summary><div id="c-recus"></div></details>
+</div>
 <div class="card" style="margin-top:14px"><h2>Ce soir</h2><div class="chips" id="t-today"></div></div>
 
 <details class="card">
@@ -572,6 +595,25 @@ function renderHisto(){const L=six(),k=L.join(','),ag=$('t-agence').value,el=$('
     return`<div class="hist"><div class="top"><span>${esc(m.nom)}</span>${tend}</div><div class="cols">${v.map((x,i)=>`<div class="col${i===5?' cur':''}"><em>${x?fmtH(x).replace(' h ','h').replace(' h','h'):''}</em><i style="height:${(x/max*100).toFixed(1)}%"></i><small>${lm(L[i])}</small></div>`).join('')}</div></div>`}).join('')||'<p class="empty">Aucun moniteur.</p>';
 }
 
+
+// ---------- CPF à recevoir (direction seulement, rangé dans recap_jours, docs « cpfatt_… ») ----------
+let cpfAtt=[];
+function renderCpf(){if(!$('c-list'))return;const ag=$('t-agence').value,L=cpfAtt.filter(x=>x.agence===ag);
+  const att=L.filter(x=>!x.recu).sort((a,b)=>(a.cree||'').localeCompare(b.cree||'')),rec=L.filter(x=>x.recu).sort((a,b)=>b.recu.localeCompare(a.recu)).slice(0,30);
+  const T=att.reduce((a,x)=>a+(+x.montant||0),0);
+  $('c-tot').innerHTML=`<div class="cpf-tot"><span>${att.length} dossier${att.length>1?'s':''} en attente à ${esc(nomAg(ag))}</span><b>${eur(T)}</b></div>`;
+  $('c-list').innerHTML=att.map(x=>{const j=Math.floor((Date.now()-new Date(x.cree+'T12:00'))/864e5);return`<div class="cpfl"><span class="n">${esc(x.nom)}<b class="m">${eur(x.montant)}</b><small>noté le ${esc(frDate(x.cree))}${j>=30?` · <span style="color:var(--err)">attend depuis ${j} jours</span>`:''}</small></span><span class="act"><button type="button" class="ok" data-recu="${esc(x.id)}">Reçu ✓</button><button type="button" class="soft" data-csup="${esc(x.id)}" aria-label="Supprimer">✕</button></span></div>`}).join('')||'<p class="empty">Rien en attente.</p>';
+  $('c-recus-box').hidden=!rec.length;
+  $('c-recus').innerHTML=rec.map(x=>`<div class="cpfl"><span class="n">${esc(x.nom)}<b class="m">${eur(x.montant)}</b><small>reçu le ${esc(frDate(x.recu))}</small></span><span class="act"><button type="button" class="soft" data-nonrecu="${esc(x.id)}">Annuler</button></span></div>`).join('');
+}
+$('cf').addEventListener('submit',async e=>{e.preventDefault();const ag=$('t-agence').value,nom=$('c-nom').value.trim().slice(0,60),mt=num($('c-mt').value);
+  if(!nom)return msg('c-msg','Écris le nom de l\'élève ou le n° de dossier.','err');if(!mt)return msg('c-msg','Écris le montant attendu.','err');
+  try{await C.jours.doc('cpfatt_'+ag+'_'+Date.now().toString(36)).set({type:'cpfatt',agence:ag,nom,montant:mt,cree:today(),recu:null});$('c-nom').value='';$('c-mt').value='';msg('c-msg','Ajouté.','ok')}catch(err){msg('c-msg','Impossible d\'ajouter.','err')}});
+$('c-list').parentElement.addEventListener('click',async e=>{const b=e.target.closest('[data-recu],[data-csup],[data-nonrecu]');if(!b)return;
+  try{if(b.dataset.recu)await C.jours.doc(b.dataset.recu).update({recu:today()});
+    else if(b.dataset.nonrecu)await C.jours.doc(b.dataset.nonrecu).update({recu:null});
+    else{if(!confirmer(b,'Sûr ?'))return;await C.jours.doc(b.dataset.csup).delete()}}catch(err){msg('c-msg','Impossible d\'enregistrer.','err')}});
+
 // ---------- paie des moniteurs (visible seulement par la direction) ----------
 // recap_jours/paie_{agence}_{mois} : {moniteurs:{id:{taux,virement}}} ; paie_{agence} garde les derniers montants pour les mois suivants.
 // Rangé dans recap_jours : lisible et modifiable par la direction seulement (aucune règle en plus à coller).
@@ -645,6 +687,7 @@ function demarrerPatronne(){
     agences=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ordre||0)-(b.ordre||0));renderAgences();
   },()=>{}));
   unsubs.push(C.sec.onSnapshot(s=>{secretaires=s.docs.map(d=>({mail:d.id,...d.data()})).sort((a,b)=>(a.nom||a.mail).localeCompare(b.nom||b.mail));renderSecr()},()=>{}));
+  unsubs.push(C.jours.where('type','==','cpfatt').onSnapshot(s=>{cpfAtt=s.docs.map(d=>({id:d.id,...d.data()}));renderCpf()},()=>{}));
   unsubs.push(C.jours.where('date','==',today()).onSnapshot(s=>{recapsJour=s.docs.map(d=>d.data());renderJour()},()=>{}));
   ecouterMois();route();
 }
@@ -773,7 +816,7 @@ function renderTableau(){
   $('t-jours').innerHTML='<thead><tr><th>Jour</th><th class="l">Agence</th><th>Inscr.</th><th>B</th><th>A2</th><th>BSR</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Virements</th><th>CPF</th><th>Total</th><th>Rembours.</th><th>Dépenses</th><th>Net</th><th class="l">Par</th><th class="l">Remarque</th></tr></thead><tbody>'+
     (tri.map(r=>`<tr><td>${esc(frDate(r.date))}</td><td class="l">${esc(nomAg(r.agence))}</td><td>${+r.inscriptions||0}</td>${PERMIS.map(p=>`<td>${+r[p.k]||0}</td>`).join('')}<td>${eur(r.especes)}</td><td>${eur(r.cheques)}</td><td>${eur(r.cb)}</td><td>${eur(r.virements)}</td><td>${eur(r.cpf)}</td><td><b>${eur(tot(r))}</b></td><td>${eur(r.remb)}</td><td>${eur(r.dep)}</td><td><b>${eur(tot(r)-(r.remb||0)-(r.dep||0))}</b></td><td class="l">${esc(r.par)}</td><td class="l">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="17">Rien pour ce mois.</td></tr>')+'</tbody>'+
     (rs.length?`<tfoot><tr><td><b>Total</b></td><td class="l"></td><td><b>${S.inscriptions}</b></td>${PERMIS.map(p=>`<td><b>${S[p.k]}</b></td>`).join('')}${MODES.map(m=>`<td><b>${eur(S[m.k])}</b></td>`).join('')}<td><b>${eur(T)}</b></td><td><b>${eur(S.remb)}</b></td><td><b>${eur(S.dep)}</b></td><td><b>${eur(T-S.remb-S.dep)}</b></td><td class="l"></td><td class="l"></td></tr></tfoot>`:'');
-  $('t-bilan').innerHTML=bilan($('t-agence').value,S,T);
+  $('t-bilan').innerHTML=bilan($('t-agence').value,S,T);renderCpf();
   renderMoniteurs();
 }
 $('t-agence').addEventListener('change',renderTableau);
