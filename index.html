@@ -175,8 +175,8 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 .add{display:flex;gap:10px;flex-wrap:wrap}.add input{flex:1 1 200px}
 .empty{text-align:center;color:var(--mute);padding:18px}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
-#tirer{position:fixed;left:50%;top:0;transform:translate(-50%,-60px);z-index:20;padding:10px 18px;border-radius:99px;background:var(--dark);color:var(--darkink);font-size:14px;font-weight:500;box-shadow:0 6px 20px rgb(0 0 0/.15);transition:transform .2s;pointer-events:none}
-#tirer span{display:inline-block;transition:transform .2s}#tirer.pret span{transform:rotate(180deg)}
+#tirer{position:fixed;left:50%;top:0;transform:translate(-50%,-60px);opacity:0;visibility:hidden;z-index:20;padding:10px 18px;border-radius:99px;background:var(--dark);color:var(--darkink);font-size:14px;font-weight:500;box-shadow:0 6px 20px rgb(0 0 0/.15);transition:transform .2s;pointer-events:none}
+#tirer.vu{opacity:1;visibility:visible}#tirer span{display:inline-block;transition:transform .2s}#tirer.pret span{transform:rotate(180deg)}
 #horsligne{position:sticky;top:0;z-index:5;margin:10px auto 0;max-width:760px;padding:10px 16px;border-radius:14px;background:color-mix(in srgb,var(--wait) 18%,var(--card));color:var(--ink);font-size:14px;font-weight:500;text-align:center}
 #chargement{text-align:center;color:var(--mute);padding:40px 0}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
@@ -470,11 +470,11 @@ $('f').addEventListener('submit',async e=>{
 // Tirer vers le bas en haut de l'écran pour actualiser (aussi dans l'appli installée sur l'écran d'accueil).
 (()=>{let y0=null,d=0;const t=$('tirer'),SEUIL=90;
   addEventListener('touchstart',e=>{y0=(scrollY<=0&&!e.target.closest('input,select,textarea'))?e.touches[0].clientY:null;d=0},{passive:true});
-  addEventListener('touchmove',e=>{if(y0===null)return;d=e.touches[0].clientY-y0;if(d<=0){t.style.transform='';return}
+  addEventListener('touchmove',e=>{if(y0===null)return;d=e.touches[0].clientY-y0;if(d<=0){t.style.transform='';t.classList.remove('vu');return}t.classList.add('vu');
     const v=Math.min(d,140);t.style.transition='none';t.style.transform=`translate(-50%,${v*0.6-40}px)`;
     t.classList.toggle('pret',d>SEUIL);t.lastChild.textContent=d>SEUIL?' Relâche pour actualiser':' Tire pour actualiser'},{passive:true});
   addEventListener('touchend',async()=>{if(y0===null)return;const ok=d>SEUIL;y0=null;t.style.transition='';
-    if(!ok){t.style.transform='';t.classList.remove('pret');return}
+    if(!ok){t.style.transform='';t.classList.remove('pret','vu');return}
     t.lastChild.textContent=' Actualisation…';t.style.transform='translate(-50%,24px)';
     try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch(err){}
     location.reload()});
