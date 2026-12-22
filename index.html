@@ -68,24 +68,19 @@ button:disabled{opacity:.5;cursor:default}
 .jins{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
 .jins span{background:var(--bg);border-radius:99px;padding:6px 12px;font-size:14px}.jins b{font-weight:600}
 .modif{width:100%;margin-top:14px}
-.donut-wrap{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:22px;align-items:center}
-@media(max-width:420px){.donut-wrap{grid-template-columns:1fr;justify-items:center}}
-.donut{position:relative;width:100%;max-width:210px;aspect-ratio:1}
-.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
-.donut circle{fill:none;stroke-width:4.2}
-.donut .fond{stroke:var(--line)}
-.donut .seg{stroke:var(--c);stroke-linecap:butt;transition:stroke-dasharray .6s}
-.donut .mil{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.donut .mil small{color:var(--mute);font-size:13px}
-.donut .mil b{font:400 26px/1.1 "DM Serif Display",serif}
-.dleg{display:grid;gap:4px;width:100%}
-.dl{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
-.dl:last-child{border-bottom:0}
-.dl i{width:12px;height:12px;border-radius:4px;background:var(--c)}
-.dl span{font-weight:500}.dl span small{display:block;color:var(--mute);font-weight:400;font-size:13px}
-.dl b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
-.dl.zero{opacity:.45}
 .solist .com{display:block;color:var(--mute);font-style:italic;margin-top:2px}
+.pie-tot{text-align:center;margin:6px 0 0}.pie-tot small{display:block;color:var(--mute);font-size:13px}.pie-tot b{font:400 28px/1.15 "DM Serif Display",serif}
+.pie{position:relative;width:68%;max-width:250px;aspect-ratio:1;margin:18px auto 22px}
+.pie svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.pie .fond{stroke:var(--line)}.pie.plein .fond{stroke:transparent}
+.pie .seg{fill:var(--c);stroke:var(--card);stroke-width:.8;stroke-linejoin:round}
+.pie .sep{stroke:var(--card,#fff);stroke-width:.9}
+.pie .lab{position:absolute;transform:translate(-50%,-50%);text-align:center;color:#fff;line-height:1.2;white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px rgb(0 0 0/.3)}
+.pie .lab b{display:block;font-size:14px;font-weight:700}
+.pie .lab span{display:block;font-size:12px}
+.pie .lab.out{color:var(--ink);text-shadow:none;transform:translate(0,-50%);text-align:left}.pie .lab.out.g{transform:translate(-100%,-50%);text-align:right}
+.pie .lab.out b{color:var(--c)}
+.pie-vide{color:var(--mute);text-align:center;font-size:13px;margin:0}
 .jno{color:var(--wait);font-weight:500;margin-top:6px}
 .sorties{margin-top:14px;border:1px solid var(--line);border-radius:18px;padding:14px}
 .sorties .ajout{width:100%;min-height:46px;margin-top:6px;font-size:15px}
@@ -235,7 +230,8 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <div id="j-corps"></div></div>
 <h2 style="margin:26px 4px 0">Le mois</h2>
 <div class="hero" id="t-hero"></div>
-<div class="card donut-card" style="margin-top:14px"><h2>Répartition des paiements</h2><div class="donut-wrap" id="t-tiles"></div></div>
+<div class="card donut-card" style="margin-top:14px"><h2>Répartition des paiements</h2><div id="t-tiles"></div></div>
+<div class="card donut-card" style="margin-top:14px"><h2>Répartition des inscriptions</h2><div id="t-cam-ins"></div></div>
 <div class="card" style="margin-top:14px"><h2>Totaux du mois <span id="t-tot-ag" style="color:var(--mute)"></span></h2><div id="t-totaux"></div></div>
 <div class="card" style="margin-top:14px"><h2>Ce soir</h2><div class="chips" id="t-today"></div></div>
 
@@ -563,12 +559,22 @@ $('j-corps').addEventListener('click',e=>{const b=e.target.closest('[data-edit]'
 $('r-retour').addEventListener('click',()=>{location.hash='tableau';scrollTo(0,0)});
 $('j-prev').addEventListener('click',()=>jourDecale(-1));$('j-next').addEventListener('click',()=>jourDecale(1));
 // Camembert (anneau) des modes de paiement de l'agence choisie.
-function donut(S,T){
-  const parts=MODES.map(m=>({m,v:S[m.k]||0})).filter(x=>x.v>0),gap=parts.length>1?1.2:0;let pos=0;
-  const segs=parts.map(x=>{const len=x.v/T*100,vis=Math.max(len-gap,0.4),o=`<circle class="seg" style="--c:var(--${x.m.c})" r="15.915" cx="21" cy="21" stroke-dasharray="${vis.toFixed(2)} ${(100-vis).toFixed(2)}" stroke-dashoffset="${(-pos-gap/2).toFixed(2)}"/>`;pos+=len;return o}).join('');
-  const leg=[...MODES].sort((a,b)=>(S[b.k]||0)-(S[a.k]||0)).map(m=>{const v=S[m.k]||0;return`<div class="dl${v?'':' zero'}" style="--c:var(--${m.c})"><i></i><span>${m.l}<small>${T?Math.round(v/T*100):0} %</small></span><b>${eur(v)}</b></div>`}).join('');
-  return`<div class="donut"><svg viewBox="0 0 42 42" aria-hidden="true"><circle class="fond" r="15.915" cx="21" cy="21"/>${segs}</svg><div class="mil"><small>Encaissé</small><b>${eur(T)}</b></div></div><div class="dleg">${leg}</div>`;
+// Camembert : items [{l, c (couleur), v}], total, format de la valeur, titre du total.
+function camembert(items,T,fmt,titre,totTxt){
+  const parts=items.filter(x=>x.v>0);let pos=0,segs='',labs='';
+  parts.forEach(x=>{const len=x.v/T*100,mid=(pos+len/2)/100*2*Math.PI-Math.PI/2,out=len<15,rr=out?54:30,g=Math.cos(mid)<0;
+    const a0=pos/100*2*Math.PI,a1=(pos+len)/100*2*Math.PI,P=a=>`${(50+49*Math.cos(a)).toFixed(3)} ${(50+49*Math.sin(a)).toFixed(3)}`;
+    segs+=parts.length>1?`<path class="seg" style="--c:${x.c}" d="M50 50L${P(a0)}A49 49 0 ${len>50?1:0} 1 ${P(a1)}Z"/>`:`<circle class="seg" style="--c:${x.c}" r="49" cx="50" cy="50"/>`;
+    labs+=`<div class="lab${out?' out':''}${out&&g?' g':''}" style="--c:${x.c};left:${(50+rr*Math.cos(mid)).toFixed(1)}%;top:${(50+rr*Math.sin(mid)).toFixed(1)}%"><b>${x.l}</b><span>${Math.round(len)} %</span><span>${fmt(x.v)}</span></div>`;
+    pos+=len});
+  const zero=items.filter(x=>!(x.v>0)).map(x=>x.l);
+  return`<div class="pie-tot"><small>${titre}</small><b>${totTxt}</b></div>`+(parts.length?`<div class="pie plein"><svg viewBox="0 0 100 100" aria-hidden="true">${segs}</svg>${labs}</div>${zero.length?`<p class="pie-vide">Rien en ${zero.join(', ')}</p>`:''}`:`<p class="pie-vide" style="margin-top:14px">Rien pour l'instant.</p>`);
 }
+const court=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Math.round(n||0))+' €';
+const COUL_PERMIS={insc_b:'var(--vir)',insc_a2:'var(--chq)',insc_bsr:'var(--esp)'};
+function donut(S,T){return camembert(MODES.map(m=>({l:m.l,c:`var(--${m.c})`,v:S[m.k]||0})),T,court,'Encaissé',eur(T))}
+function camIns(S){const n=PERMIS.reduce((a,p)=>a+(S[p.k]||0),0);
+  return camembert(PERMIS.map(p=>({l:p.k==='insc_bsr'?'AM (BSR)':p.c,c:COUL_PERMIS[p.k],v:S[p.k]||0})),n,v=>v+' élève'+(v>1?'s':''),'Inscriptions',n+' élève'+(n>1?'s':''))}
 function renderTableau(){
   renderJour2();
   const [y,mo]=mois.split('-');
@@ -578,6 +584,7 @@ function renderTableau(){
   $('t-tot-ag').textContent='· '+nomAg($('t-agence').value);
   $('t-totaux').innerHTML=listeTotaux(S,'Total de tout','Net du mois')+(Object.keys(S.parType).length?`<div class="totx-h" style="margin-top:16px">Détail des sorties</div>${SORT_TYPES.filter(t=>S.parType[t.k]).map(t=>`<div class="tl moins"><span>${t.l}</span><b>− ${eur(S.parType[t.k])}</b></div>`).join('')}`:'');
   $('t-tiles').innerHTML=donut(S,T);
+  $('t-cam-ins').innerHTML=camIns(S);
   const tri=[...rs].sort((a,b)=>b.date.localeCompare(a.date)||nomAg(a.agence).localeCompare(nomAg(b.agence)));
   $('t-nb').textContent=rs.length+' récap'+(rs.length>1?'s':'')+' ce mois-ci';
   $('t-jours').innerHTML='<thead><tr><th>Jour</th><th class="l">Agence</th><th>Inscr.</th><th>B</th><th>A2</th><th>BSR</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Virements</th><th>CPF</th><th>Total</th><th>Rembours.</th><th>Dépenses</th><th>Net</th><th class="l">Par</th><th class="l">Remarque</th></tr></thead><tbody>'+
