@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f1ea,#161311);--card:light-dark(#fffdfa,#211c19);--ink:light-dark(#231e1a,#f2ebe3);--mute:light-dark(#8a7f74,#a99c90);--line:light-dark(#e9e0d5,#352d28);--dark:light-dark(#2a231f,#efe6dc);--darkink:light-dark(#f6f1ea,#1c1714);
---esp:light-dark(#6f8a68,#a9c29f);--chq:light-dark(#b0814f,#dcb48a);--cb:light-dark(#b9706f,#e0a3a2);--vir:light-dark(#647d97,#a4bad0);--ok:light-dark(#5e7d57,#a9c29f);--wait:light-dark(#b0814f,#dcb48a);--err:light-dark(#b0524f,#e8a19f)}
+--esp:light-dark(#6f8a68,#a9c29f);--chq:light-dark(#b0814f,#dcb48a);--cb:light-dark(#b9706f,#e0a3a2);--vir:light-dark(#647d97,#a4bad0);--cpf:light-dark(#86708f,#c4afcd);--ok:light-dark(#5e7d57,#a9c29f);--wait:light-dark(#b0814f,#dcb48a);--err:light-dark(#b0524f,#e8a19f)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2{margin:0;font-weight:400;line-height:1.1;font-family:"DM Serif Display",Georgia,serif}
@@ -41,11 +41,17 @@ button.lien{background:none;color:var(--mute);text-decoration:underline;padding:
 button:disabled{opacity:.5;cursor:default}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stackf{display:grid;gap:12px}
-.step{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 18px;margin-top:14px}
+.insc{border:1px solid var(--line);border-radius:18px;padding:14px 8px 6px 18px;margin-top:14px}
+.insc-h{display:flex;justify-content:space-between;align-items:baseline;padding-right:10px;color:var(--mute);font-size:14px}
+.insc-h b{font:22px/1 "DM Serif Display",serif;color:var(--ink)}
+.step{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.step:first-child{border-top:0}
+.step>span:first-child{font-weight:500}
 .step .ctl{display:flex;align-items:center;gap:8px}
 .step button{width:46px;min-height:46px;padding:0;font-size:22px;line-height:1}
 .step input{width:70px;text-align:center;font:24px/1 "DM Serif Display",serif;border:0;background:transparent;padding:0}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}
 .tile{border-radius:20px;padding:14px;background:color-mix(in srgb,var(--c) 11%,var(--card))}
 .tile .h{display:flex;align-items:center;gap:8px;font-weight:500;font-size:15px;color:var(--ink);margin:0}
 .ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--card);flex:none}
@@ -74,6 +80,7 @@ details[open] summary::before{content:"–"}
 .hero b{display:block;font:400 clamp(40px,9vw,58px)/1.05 "DM Serif Display",serif}
 .hero .ins{border:1px solid color-mix(in srgb,var(--darkink) 30%,transparent);border-radius:18px;padding:10px 18px;text-align:center}
 .hero .ins b{font-size:32px}
+.hero .ins .det{display:block;margin-top:4px;font-size:12px;white-space:nowrap}
 .tile .v{font:400 clamp(22px,5vw,28px)/1.1 "DM Serif Display",serif;margin-top:10px}
 .tile .p{font-size:14px;color:var(--mute)}
 .agc{padding:16px 0;border-bottom:1px solid var(--line)}
@@ -142,10 +149,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <div><label for="r-agence">Agence</label><select id="r-agence"></select></div>
 <div><label for="r-date">Jour</label><input id="r-date" type="date"></div>
 </div>
-<div class="step">
-<span>Inscriptions</span>
-<span class="ctl"><button type="button" class="soft" id="r-moins" aria-label="Une inscription de moins">−</button><input id="r-inscr" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="Nombre d'inscriptions"><button type="button" id="r-plus" aria-label="Une inscription de plus">+</button></span>
-</div>
+<div class="insc"><div class="insc-h"><span>Inscriptions</span><b id="r-inscr-tot">0</b></div><div id="r-insc"></div></div>
 <div class="tiles" id="r-tiles"></div>
 <div class="sum"><span class="lab" style="margin:0">Total de la journée</span><b id="r-total">0,00 €</b></div>
 <button type="submit" class="big" id="r-save">Envoyer mon récap</button>
@@ -224,7 +228,10 @@ const MODES=[
  {k:'especes',l:'Espèces',c:'esp',id:'r-esp',i:'<rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/>'},
  {k:'cheques',l:'Chèques',c:'chq',id:'r-chq',i:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'},
  {k:'cb',l:'Carte',c:'cb',id:'r-cb',i:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>'},
- {k:'virements',l:'Virements',c:'vir',id:'r-vir',i:'<path d="M17 3l4 4-4 4M21 7H8M7 21l-4-4 4-4M3 17h13"/>'}];
+ {k:'virements',l:'Virements',c:'vir',id:'r-vir',i:'<path d="M17 3l4 4-4 4M21 7H8M7 21l-4-4 4-4M3 17h13"/>'},
+ {k:'cpf',l:'CPF',c:'cpf',id:'r-cpf',i:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v5"/>'}];
+const PERMIS=[{k:'insc_b',l:'Permis B',c:'B'},{k:'insc_a2',l:'Permis A2',c:'A2'},{k:'insc_bsr',l:'BSR',c:'BSR'}];
+const detIns=S=>PERMIS.map(p=>p.c+' '+(S[p.k]||0)).join(' · ');
 const ico=m=>`<span class="ic">${SV}${m.i}</svg></span>`;
 const tot=r=>MODES.reduce((s,m)=>s+(r[m.k]||0),0);
 const CHECK=SV+'<path d="M5 12l5 5L20 7"/></svg>',CLOCK=SV+'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -290,15 +297,17 @@ $('r-date').value=today();
 try{$('r-par').value=localStorage.getItem('recap-par')||''}catch(e){}
 const majTotal=()=>{$('r-total').textContent=eur(MODES.reduce((s,m)=>s+num($(m.id).value),0))};
 MODES.forEach(m=>$(m.id).addEventListener('input',majTotal));
-const setIns=n=>{$('r-inscr').value=Math.max(0,n)};
-$('r-plus').addEventListener('click',()=>setIns((parseInt($('r-inscr').value)||0)+1));
-$('r-moins').addEventListener('click',()=>setIns((parseInt($('r-inscr').value)||0)-1));
-function viderForm(){$('r-inscr').value=0;MODES.forEach(m=>$(m.id).value='');$('r-note').value='';majTotal();$('r-save').textContent='Envoyer mon récap'}
+$('r-insc').innerHTML=PERMIS.map(p=>`<div class="step"><span>${p.l}</span><span class="ctl"><button type="button" class="soft" data-p="${p.k}" data-d="-1" aria-label="Une inscription ${p.l} de moins">−</button><input id="r-${p.k}" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="Inscriptions ${p.l}"><button type="button" data-p="${p.k}" data-d="1" aria-label="Une inscription ${p.l} de plus">+</button></span></div>`).join('');
+const insVal=k=>Math.max(0,Math.min(999,Math.round(num($('r-'+k).value))));
+const majIns=()=>{$('r-inscr-tot').textContent=PERMIS.reduce((s,p)=>s+insVal(p.k),0)};
+$('r-insc').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const i=$('r-'+b.dataset.p);i.value=Math.max(0,(parseInt(i.value)||0)+ +b.dataset.d);majIns()});
+$('r-insc').addEventListener('input',majIns);
+function viderForm(){PERMIS.forEach(p=>$('r-'+p.k).value=0);majIns();MODES.forEach(m=>$(m.id).value='');$('r-note').value='';majTotal();$('r-save').textContent='Envoyer mon récap'}
 let prerempli=false;
 function remplir(r){
   if(!r){if(prerempli)viderForm();prerempli=false;$('r-save').textContent='Envoyer mon récap';msg('r-msg','');return}
   prerempli=true;
-  $('r-inscr').value=r.inscriptions||0;MODES.forEach(m=>$(m.id).value=r[m.k]||'');$('r-note').value=r.note||'';majTotal();
+  const det=PERMIS.some(p=>p.k in r);PERMIS.forEach((p,i)=>$('r-'+p.k).value=det?(r[p.k]||0):(i===0?(r.inscriptions||0):0));majIns();MODES.forEach(m=>$(m.id).value=r[m.k]||'');$('r-note').value=r.note||'';majTotal();
   $('r-save').textContent='Mettre à jour le récap';msg('r-msg','Déjà envoyé'+(r.par?' par '+r.par:'')+' : tu peux corriger et renvoyer.');
 }
 function chargerExistant(){
@@ -314,7 +323,7 @@ $('f').addEventListener('submit',async e=>{
   if(!ag)return msg('r-msg','Choisis l\'agence.','err');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return msg('r-msg','Choisis le jour.','err');
   const par=$('r-par').value.trim().slice(0,60);try{localStorage.setItem('recap-par',par)}catch(err){}
-  const r={agence:ag,date:d,mois:d.slice(0,7),inscriptions:Math.min(999,Math.round(num($('r-inscr').value))),note:$('r-note').value.trim().slice(0,300),par,maj:firebase.firestore.FieldValue.serverTimestamp()};
+  const r={agence:ag,date:d,mois:d.slice(0,7),inscriptions:Math.min(999,PERMIS.reduce((s,p)=>s+insVal(p.k),0)),...Object.fromEntries(PERMIS.map(p=>[p.k,insVal(p.k)])),note:$('r-note').value.trim().slice(0,300),par,maj:firebase.firestore.FieldValue.serverTimestamp()};
   MODES.forEach(m=>r[m.k]=Math.min(999999,num($(m.id).value)));
   $('r-save').disabled=true;msg('r-msg','Envoi…');
   try{await C.jours.doc(ag+'_'+d).set(r);msg('r-msg','Merci, ton récap est envoyé ! ('+eur(tot(r))+')','ok');$('r-save').textContent='Mettre à jour le récap'}
@@ -406,27 +415,27 @@ function renderJour(){
 
 // ---------- mes chiffres ----------
 const filtres=()=>{const f=$('t-agence').value;return recapsMois.filter(r=>!f||r.agence===f)};
-const somme=rs=>{const S={inscriptions:0};MODES.forEach(m=>S[m.k]=0);rs.forEach(r=>{S.inscriptions+=r.inscriptions||0;MODES.forEach(m=>S[m.k]+=r[m.k]||0)});return S};
+const somme=rs=>{const S={inscriptions:0};MODES.forEach(m=>S[m.k]=0);PERMIS.forEach(p=>S[p.k]=0);rs.forEach(r=>{S.inscriptions+=r.inscriptions||0;PERMIS.forEach(p=>S[p.k]+=r[p.k]||0);MODES.forEach(m=>S[m.k]+=r[m.k]||0)});return S};
 function renderTableau(){
   const [y,mo]=mois.split('-');
   $('t-mois-l').textContent=new Date(+y,+mo-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   const rs=filtres(),S=somme(rs),T=tot(S);
-  $('t-hero').innerHTML=`<div><small>Encaissé ce mois-ci</small><b>${eur(T)}</b></div><div class="ins"><b>${S.inscriptions}</b><small>inscription${S.inscriptions>1?'s':''}</small></div>`;
+  $('t-hero').innerHTML=`<div><small>Encaissé ce mois-ci</small><b>${eur(T)}</b></div><div class="ins"><b>${S.inscriptions}</b><small>inscription${S.inscriptions>1?'s':''}</small><small class="det">${detIns(S)}</small></div>`;
   $('t-tiles').innerHTML=MODES.map(m=>`<div class="tile" style="--c:var(--${m.c})"><div class="h">${ico(m)}${m.l}</div><div class="v">${eur(S[m.k])}</div><div class="p">${T?Math.round(S[m.k]/T*100):0} % du total</div></div>`).join('');
   const ids=$('t-agence').value?[$('t-agence').value]:[...new Set([...agences.map(a=>a.id),...rs.map(r=>r.agence)])];
   $('t-ag').innerHTML=ids.map(id=>{const x=rs.filter(r=>r.agence===id),s=somme(x),t=tot(s);
-    return`<div class="agc"><div class="top"><b>${esc(nomAg(id))}</b><span>${s.inscriptions} inscription${s.inscriptions>1?'s':''} · ${x.length} jour${x.length>1?'s':''}</span></div><div class="t">${eur(t)}</div><div class="bar">${MODES.map(m=>`<i style="--c:var(--${m.c});width:${t?(s[m.k]/t*100).toFixed(1):0}%"></i>`).join('')}</div><div class="leg">${MODES.map(m=>`<span style="--c:var(--${m.c})">${m.l} ${eur(s[m.k])}</span>`).join('')}</div></div>`}).join('')||'<p class="empty">Aucune agence.</p>';
+    return`<div class="agc"><div class="top"><b>${esc(nomAg(id))}</b><span>${s.inscriptions} inscription${s.inscriptions>1?'s':''} (${detIns(s)}) · ${x.length} jour${x.length>1?'s':''}</span></div><div class="t">${eur(t)}</div><div class="bar">${MODES.map(m=>`<i style="--c:var(--${m.c});width:${t?(s[m.k]/t*100).toFixed(1):0}%"></i>`).join('')}</div><div class="leg">${MODES.map(m=>`<span style="--c:var(--${m.c})">${m.l} ${eur(s[m.k])}</span>`).join('')}</div></div>`}).join('')||'<p class="empty">Aucune agence.</p>';
   const tri=[...rs].sort((a,b)=>b.date.localeCompare(a.date)||nomAg(a.agence).localeCompare(nomAg(b.agence)));
   $('t-nb').textContent=rs.length+' récap'+(rs.length>1?'s':'')+' ce mois-ci';
-  $('t-jours').innerHTML='<thead><tr><th>Jour</th><th class="l">Agence</th><th>Inscr.</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Virements</th><th>Total</th><th class="l">Par</th><th class="l">Remarque</th></tr></thead><tbody>'+
-    (tri.map(r=>`<tr><td>${esc(frDate(r.date))}</td><td class="l">${esc(nomAg(r.agence))}</td><td>${+r.inscriptions||0}</td><td>${eur(r.especes)}</td><td>${eur(r.cheques)}</td><td>${eur(r.cb)}</td><td>${eur(r.virements)}</td><td><b>${eur(tot(r))}</b></td><td class="l">${esc(r.par)}</td><td class="l">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="10">Rien pour ce mois.</td></tr>')+'</tbody>';
+  $('t-jours').innerHTML='<thead><tr><th>Jour</th><th class="l">Agence</th><th>Inscr.</th><th>B</th><th>A2</th><th>BSR</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Virements</th><th>CPF</th><th>Total</th><th class="l">Par</th><th class="l">Remarque</th></tr></thead><tbody>'+
+    (tri.map(r=>`<tr><td>${esc(frDate(r.date))}</td><td class="l">${esc(nomAg(r.agence))}</td><td>${+r.inscriptions||0}</td>${PERMIS.map(p=>`<td>${+r[p.k]||0}</td>`).join('')}<td>${eur(r.especes)}</td><td>${eur(r.cheques)}</td><td>${eur(r.cb)}</td><td>${eur(r.virements)}</td><td>${eur(r.cpf)}</td><td><b>${eur(tot(r))}</b></td><td class="l">${esc(r.par)}</td><td class="l">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="14">Rien pour ce mois.</td></tr>')+'</tbody>';
 }
 $('t-agence').addEventListener('change',renderTableau);
 const decale=n=>{const [y,m]=mois.split('-').map(Number),d=new Date(y,m-1+n,1);mois=d.getFullYear()+'-'+pad(d.getMonth()+1);recapsMois=[];renderTableau();ecouterMois()};
 $('t-prev').addEventListener('click',()=>decale(-1));$('t-next').addEventListener('click',()=>decale(1));
 $('t-copy').addEventListener('click',async()=>{
   const rs=[...filtres()].sort((a,b)=>a.date.localeCompare(b.date)),v=n=>String(n||0).replace('.',',');
-  const txt=['Date\tAgence\tInscriptions\tEspèces\tChèques\tCB\tVirements\tTotal\tSaisi par\tRemarque',...rs.map(r=>[frDate(r.date),nomAg(r.agence),r.inscriptions||0,v(r.especes),v(r.cheques),v(r.cb),v(r.virements),v(tot(r)),r.par||'',(r.note||'').replace(/\s+/g,' ')].join('\t'))].join('\n');
+  const txt=['Date\tAgence\tInscriptions\tPermis B\tA2\tBSR\tEspèces\tChèques\tCB\tVirements\tCPF\tTotal\tSaisi par\tRemarque',...rs.map(r=>[frDate(r.date),nomAg(r.agence),r.inscriptions||0,...PERMIS.map(p=>r[p.k]||0),v(r.especes),v(r.cheques),v(r.cb),v(r.virements),v(r.cpf),v(tot(r)),r.par||'',(r.note||'').replace(/\s+/g,' ')].join('\t'))].join('\n');
   const b=$('t-copy');
   try{await navigator.clipboard.writeText(txt);b.textContent='Copié !'}catch(e){b.textContent='Copie refusée'}
   setTimeout(()=>b.textContent='Copier pour Excel',2500);
