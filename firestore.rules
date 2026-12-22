@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// Règles de sécurité de l'appli « Récap des agences ».
+// - Propriétaires (liste ci-dessous) : voient tout, créent les accès des secrétaires.
+// - Secrétaire : envoie seulement le récap de SON agence, sans pouvoir relire
+//   aucun récap ni aucun total.
+// → Remplacez l'e-mail d'exemple par le vôtre (et ajoutez-en d'autres si besoin).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function connecte() { return request.auth != null && request.auth.token.email != null; }
+    function email() { return request.auth.token.email.lower(); }
+    function proprietaire() {
+      return connecte() && email() in [
+        'votre-email@exemple.fr'
+      ];
+    }
+
+    // Propriétaires : tout. Secrétaire : envoie seulement le récap de SON agence,
+    // sans pouvoir relire aucun récap ni aucun total.
+    function ficheRecap() { return /databases/$(database)/documents/recap_secretaires/$(email()); }
+    function secretaireRecap() { return connecte() && exists(ficheRecap()); }
+    function agenceRecap() { return get(ficheRecap()).data.agence; }
+    function montantRecap(c) { return request.resource.data[c] is number && request.resource.data[c] >= 0 && request.resource.data[c] <= 999999; }
+    function texteRecap(c, max) { return request.resource.data[c] is string && request.resource.data[c].size() <= max; }
+    match /recap_agences/{id} {
+      allow read: if proprietaire() || secretaireRecap();
+      allow write: if proprietaire();
+    }
+    match /recap_secretaires/{mail} {
+      allow get: if connecte() && mail == email();
+      allow read, write: if proprietaire();
+    }
+    match /recap_jours/{id} {
+      allow read, write: if proprietaire();
+      allow create, update: if secretaireRecap()
+        && request.resource.data.keys().hasOnly(['agence', 'date', 'mois', 'inscriptions', 'especes', 'cheques', 'cb', 'virements', 'note', 'par', 'maj'])
+        && request.resource.data.agence == agenceRecap()
+        && request.resource.data.mois is string && request.resource.data.mois.matches('^[0-9]{4}-[0-9]{2}$')
+        && request.resource.data.date is string && request.resource.data.date.matches(request.resource.data.mois + '-[0-9]{2}')
+        && id == request.resource.data.agence + '_' + request.resource.data.date
+        && request.resource.data.inscriptions is int && request.resource.data.inscriptions >= 0 && request.resource.data.inscriptions <= 999
+        && montantRecap('especes') && montantRecap('cheques') && montantRecap('cb') && montantRecap('virements')
+        && texteRecap('note', 300) && texteRecap('par', 60)
+        && request.resource.data.maj == request.time;
+    }
+  }
+}
