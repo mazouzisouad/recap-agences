@@ -265,7 +265,7 @@ if(!cfg||!cfg.apiKey){$('chargement').textContent='Appli pas encore reliée à F
 firebase.initializeApp(cfg);
 const auth=firebase.auth(),fs=firebase.firestore();
 if(cfg.emulator){auth.useEmulator('http://'+cfg.emulator.auth,{disableWarnings:true});const [h,p]=cfg.emulator.firestore.split(':');fs.useEmulator(h,+p)}
-const C={ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours')};
+const C={ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois')};
 
 let role=null,moi=null,maFiche=null,agences=[],secretaires=[],recapsMois=[],recapsJour=[],unsubs=[],unsubMois=null;
 let mois=today().slice(0,7);
@@ -348,7 +348,7 @@ $('f').addEventListener('submit',async e=>{
   const r={agence:ag,date:d,mois:d.slice(0,7),inscriptions:Math.min(999,PERMIS.reduce((s,p)=>s+insVal(p.k),0)),...Object.fromEntries(PERMIS.map(p=>[p.k,insVal(p.k)])),note:$('r-note').value.trim().slice(0,300),par,maj:firebase.firestore.FieldValue.serverTimestamp()};
   MODES.forEach(m=>r[m.k]=Math.min(999999,num($(m.id).value)));
   $('r-save').disabled=true;msg('r-msg','Envoi…');
-  try{await C.jours.doc(ag+'_'+d).set(r);msg('r-msg','Merci, ton récap est envoyé ! ('+eur(tot(r))+')','ok');$('r-save').textContent='Mettre à jour le récap'}
+  try{await C.jours.doc(ag+'_'+d).set(r);C.envois.doc(ag+'_'+d).set({agence:ag,date:d}).catch(()=>{});msg('r-msg','Merci, ton récap est envoyé ! ('+eur(tot(r))+')','ok');$('r-save').textContent='Mettre à jour le récap'}
   catch(err){msg('r-msg','Envoi refusé. Vérifie ta connexion, ou demande à ta responsable de vérifier ton accès.','err')}
   $('r-save').disabled=false;
 });

@@ -1,0 +1,21 @@
+# Rappel du soir : à 20 h (heure de Paris), notifie la direction si une agence
+# n'a pas encore envoyé son récap. La notification arrive dans l'appli ntfy
+# (abonnement au canal ci-dessous). Aucun chiffre n'est lu ni envoyé.
+name: Rappel du soir
+on:
+  schedule:
+    - cron: '2 18 * * *'   # 20 h l'été
+    - cron: '2 19 * * *'   # 20 h l'hiver
+  workflow_dispatch:
+jobs:
+  rappel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/rappel.mjs
+        env:
+          FORCER: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          CANAL: recap-agences-7b032e07d515
