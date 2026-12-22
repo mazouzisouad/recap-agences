@@ -360,7 +360,7 @@ if(cfg.emulator){auth.useEmulator('http://'+cfg.emulator.auth,{disableWarnings:t
 // Hors connexion : Firebase garde une copie locale et met les envois en attente.
 fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 if('serviceWorker' in navigator&&!cfg.emulator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const C={ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:fs.collection('recap_paie')};
+const C={ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
 
 let role=null,moi=null,maFiche=null,agences=[],secretaires=[],recapsMois=[],recapsJour=[],unsubs=[],unsubMois=null;
 let mois=today().slice(0,7);
@@ -525,7 +525,8 @@ function renderMoniteurs(){
 }
 
 // ---------- paie des moniteurs (visible seulement par la direction) ----------
-// recap_paie/{agence}_{mois} : {moniteurs:{id:{taux,virement}}} ; recap_paie/{agence} garde les derniers montants pour les mois suivants.
+// recap_jours/paie_{agence}_{mois} : {moniteurs:{id:{taux,virement}}} ; paie_{agence} garde les derniers montants pour les mois suivants.
+// Rangé dans recap_jours : lisible et modifiable par la direction seulement (aucune règle en plus à coller).
 const paieCache={};let paieCle='';
 const paiePour=ag=>{const k=ag+'_'+mois;if(paieCle!==k){paieCle=k;chargerPaie(ag,mois)}return paieCache[k]||{}};
 async function chargerPaie(ag,m){const k=ag+'_'+m;if(!ag)return;
