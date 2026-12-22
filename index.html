@@ -94,6 +94,10 @@ button:disabled{opacity:.5;cursor:default}
 .paie .chp{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:0 12px}
 .paie .chp input{border:0;background:transparent;padding:10px 0;min-height:44px;font:600 17px/1 "DM Sans",sans-serif;width:100%;text-align:right}
 .paie .chp span{color:var(--mute);font-size:14px;white-space:nowrap}
+.payer{width:100%;margin-top:10px;min-height:48px;background:var(--esp);color:#fff;font-weight:600}
+.paye{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:600;font-size:15px}
+.paye b{color:var(--ok)}.paye button{min-height:38px;padding:4px 12px;font-size:13px}
+.reste{margin-top:8px;font-size:14px;color:var(--wait)}.reste b{color:var(--ink)}
 .calc{margin-top:10px;border-radius:14px;background:var(--bg);padding:10px 14px;font-size:14px}
 .calc div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;color:var(--mute)}
 .calc div b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
@@ -513,8 +517,8 @@ function renderMoniteurs(){
   const vus=[...mons.filter(m=>m.actif!==false||tot[m.id]),...Object.keys(tot).filter(id=>!mons.some(m=>m.id===id)).map(id=>({id,nom:'Moniteur retiré',actif:false}))];
   const T=Object.values(tot).reduce((a,b)=>a+b,0),max=Math.max(1,...Object.values(tot));
   const ml=$('t-mois-l').textContent;
-  const P=paiePour(ag);let TE=0,TD=0;vus.forEach(m=>{const c=calcPaie(tot[m.id],P[m.id]);TE+=c.esp;TD+=c.du});
-  $('m-hero').innerHTML=`<div><small class="agt">${esc(nomAg(ag))}</small><small>Heures de conduite en ${esc(ml)}</small><b>${fmtH(T)}</b><small class="net">${vus.length} moniteur${vus.length>1?'s':''}${TD?` · Salaires dus : <strong>${eur(TD)}</strong> · <strong>${eur(TE)}</strong> à donner en espèces`:''}</small></div>`;
+  const P=paiePour(ag);let TE=0,TD=0,TP=0;vus.forEach(m=>{const c=calcPaie(tot[m.id],P[m.id]);TE+=c.esp;TD+=c.du;TP+=Math.min(c.esp,+P[m.id]?.paye?.montant||0)});
+  $('m-hero').innerHTML=`<div><small class="agt">${esc(nomAg(ag))}</small><small>Heures de conduite en ${esc(ml)}</small><b>${fmtH(T)}</b><small class="net">${vus.length} moniteur${vus.length>1?'s':''}${TD?` · Salaires dus : <strong>${eur(TD)}</strong> · <strong>${eur(TE)}</strong> à donner en espèces${TE?` (${eur(TP)} déjà donnés, <strong>${eur(Math.max(0,TE-TP))}</strong> restants)`:''}`:''}</small></div>`;
   if(document.activeElement?.closest?.('#m-list'))return;
   $('m-list').innerHTML=vus.map(m=>`<div class="mon${m.actif===false?' off':''}"><div class="top"><span>${esc(m.nom)}</span><b>${fmtH(tot[m.id])}</b></div><div class="sub">${jours[m.id]||0} jour${(jours[m.id]||0)>1?'s':''} travaillé${(jours[m.id]||0)>1?'s':''}${jours[m.id]?' · '+fmtH(tot[m.id]/jours[m.id])+' par jour en moyenne':''}</div><div class="bar"><i style="width:${((tot[m.id]||0)/max*100).toFixed(1)}%"></i></div>${m.actif===false&&!tot[m.id]?'':ligPaie(m,tot[m.id],P[m.id])}</div>`).join('')||'<p class="empty">Aucun moniteur pour cette agence. Ajoute-les juste en dessous.</p>';
   const js=[...rs].filter(r=>r.heures&&Object.keys(r.heures).length).sort((a,b)=>a.date.localeCompare(b.date));
@@ -535,13 +539,26 @@ async function chargerPaie(ag,m){const k=ag+'_'+m;if(!ag)return;
     paieCache[k]=v||{};if(paieCle===k)renderMoniteurs()}catch(e){}}
 const calcPaie=(h,p)=>{const taux=+p?.taux||0,vir=+p?.virement||0,du=Math.round((h||0)*taux*100)/100;return{taux,vir,du,esp:Math.max(0,Math.round((du-vir)*100)/100),trop:Math.max(0,Math.round((vir-du)*100)/100)}};
 const ligPaie=(m,h,p)=>{const c=calcPaie(h,p),v=x=>x?String(x).replace('.',','):'';
-  return`<div class="paie" data-paie="${esc(m.id)}"><div><label for="tx-${esc(m.id)}">Taux horaire</label><div class="chp"><input id="tx-${esc(m.id)}" data-champ="taux" type="text" inputmode="decimal" placeholder="0" value="${v(c.taux)}"><span>€ / h</span></div></div><div><label for="vr-${esc(m.id)}">Payé en virement ce mois</label><div class="chp"><input id="vr-${esc(m.id)}" data-champ="virement" type="text" inputmode="decimal" placeholder="0" value="${v(c.vir)}"><span>€</span></div></div></div><div class="calc" id="calc-${esc(m.id)}">${calcHtml(h,c)}</div>`};
+  return`<div class="paie" data-paie="${esc(m.id)}"><div><label for="tx-${esc(m.id)}">Taux horaire</label><div class="chp"><input id="tx-${esc(m.id)}" data-champ="taux" type="text" inputmode="decimal" placeholder="0" value="${v(c.taux)}"><span>€ / h</span></div></div><div><label for="vr-${esc(m.id)}">Payé en virement ce mois</label><div class="chp"><input id="vr-${esc(m.id)}" data-champ="virement" type="text" inputmode="decimal" placeholder="0" value="${v(c.vir)}"><span>€</span></div></div></div><div class="calc" id="calc-${esc(m.id)}">${calcHtml(h,c)}</div>${btnPaye(m,c,p)}`};
+const btnPaye=(m,c,p)=>{if(!c.taux)return'';const pay=p?.paye;
+  if(!pay)return c.esp?`<button type="button" class="payer" data-payer="${esc(m.id)}" data-montant="${c.esp}">Je lui ai donné ${eur(c.esp)} en espèces</button>`:'';
+  const reste=Math.round((c.esp-(+pay.montant||0))*100)/100;
+  return`<div class="paye"><span>✓ Payé le ${esc(frDate(pay.le))} : <b>${eur(pay.montant)}</b></span><button type="button" class="soft" data-annule="${esc(m.id)}">Annuler</button></div>${reste>0?`<div class="reste">Il a fait des heures depuis : il reste <b>${eur(reste)}</b> à lui donner.<button type="button" class="payer" data-payer="${esc(m.id)}" data-montant="${c.esp}">Je lui ai donné le reste</button></div>`:''}`};
 const calcHtml=(h,c)=>c.taux?`<div><span>${fmtH(h)} × ${eur(c.taux)}</span><b>${eur(c.du)}</b></div><div><span>Déjà payé en virement</span><b>− ${eur(c.vir)}</b></div><div class="esp"><span>À lui donner en espèces</span><b>${eur(c.esp)}</b></div>${c.trop?`<div class="info"><span>Le virement dépasse ses heures de ${eur(c.trop)}.</span></div>`:''}`:'<div class="info"><span>Mets son taux horaire pour calculer ce que tu lui dois.</span></div>';
 $('m-list').addEventListener('input',e=>{const box=e.target.closest('[data-paie]');if(!box)return;const id=box.dataset.paie,ag=$('t-agence').value,k=ag+'_'+mois;
   const P=paieCache[k]=paieCache[k]||{};P[id]={...(P[id]||{}),[e.target.dataset.champ]:num(e.target.value)};
   const rs=recapsMois.filter(r=>r.agence===ag),h=rs.reduce((a,r)=>a+(+(r.heures||{})[id]||0),0);$('calc-'+id).innerHTML=calcHtml(h,calcPaie(h,P[id]))});
 $('m-list').addEventListener('change',async e=>{if(!e.target.closest('[data-paie]'))return;const ag=$('t-agence').value,k=ag+'_'+mois,P=paieCache[k]||{};
-  try{await C.paie.doc(k).set({moniteurs:P});if(mois>=today().slice(0,7))await C.paie.doc(ag).set({moniteurs:P});msg('m-msg','Enregistré.','ok')}catch(err){msg('m-msg','Impossible d\'enregistrer le taux ou le virement.','err')}
+  await sauverPaie(ag,mois,'Enregistré.');renderMoniteurs()});
+async function sauverPaie(ag,m,ok){const k=ag+'_'+m,P=paieCache[k]||{};
+  try{await C.paie.doc(k).set({moniteurs:P});
+    if(m>=today().slice(0,7))await C.paie.doc(ag).set({moniteurs:Object.fromEntries(Object.entries(P).map(([id,v])=>{const{paye,...reste}=v;return[id,reste]}))});
+    msg('m-msg',ok,'ok');return true}catch(err){msg('m-msg','Impossible d\'enregistrer. Vérifie ta connexion.','err');return false}}
+// « Payé ✓ » : la direction note qu'elle a donné les espèces au moniteur.
+$('m-list').addEventListener('click',async e=>{const b=e.target.closest('[data-payer],[data-annule]');if(!b)return;
+  const id=b.dataset.payer||b.dataset.annule,ag=$('t-agence').value,k=ag+'_'+mois,P=paieCache[k]=paieCache[k]||{};
+  if(b.dataset.annule){if(!confirmer(b,'Sûr ?'))return;const{paye,...reste}=P[id]||{};P[id]=reste;await sauverPaie(ag,mois,'Paiement annulé.')}
+  else{const montant=+b.dataset.montant||0;P[id]={...(P[id]||{}),paye:{le:today(),montant}};await sauverPaie(ag,mois,'Noté comme payé.')}
   renderMoniteurs()});
 $('m-list').addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.closest?.('#m-list'))renderMoniteurs()},50));
 const majMons=async(ag,f)=>{const fiche=agences.find(a=>a.id===ag);await C.ag.doc(ag).update({moniteurs:f((fiche?.moniteurs)||[])})};
