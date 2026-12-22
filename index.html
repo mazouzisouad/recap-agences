@@ -191,6 +191,8 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
 #tirer{position:fixed;left:50%;top:0;transform:translate(-50%,-60px);opacity:0;visibility:hidden;z-index:20;padding:10px 18px;border-radius:99px;background:var(--dark);color:var(--darkink);font-size:14px;font-weight:500;box-shadow:0 6px 20px rgb(0 0 0/.15);transition:transform .2s;pointer-events:none}
 #tirer.vu{opacity:1;visibility:visible}#tirer span{display:inline-block;transition:transform .2s}#tirer.pret span{transform:rotate(180deg)}
+#r-avis .avis{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--vir) 14%,var(--card));border:1px solid color-mix(in srgb,var(--vir) 35%,transparent);font-size:15px}
+#r-avis .avis button{min-height:40px;padding:6px 14px;white-space:nowrap}
 #horsligne{position:sticky;top:0;z-index:5;margin:10px auto 0;max-width:760px;padding:10px 16px;border-radius:14px;background:color-mix(in srgb,var(--wait) 18%,var(--card));color:var(--ink);font-size:14px;font-weight:500;text-align:center}
 #chargement{text-align:center;color:var(--mute);padding:40px 0}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
@@ -230,6 +232,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 
 <!-- SAISIE -->
 <section id="v-saisie" hidden>
+<div id="r-avis" hidden></div>
 <form id="f" class="card" novalidate>
 <div id="r-dir" hidden><button type="button" class="soft" id="r-retour">‹ Retour à mes chiffres</button><h2 style="margin:16px 0 6px">Modifier ou compléter le récap</h2><p class="note" style="margin:0 0 14px">Ajoute ou corrige les paiements, les inscriptions et les dépenses, puis touche « Enregistrer ».</p></div>
 <div class="two">
@@ -469,7 +472,7 @@ $('f').addEventListener('submit',async e=>{
   const so=lireSorties(),ts=totSorties(so);r.sorties=so;const hr=lireHeures();if(Object.keys(hr).length)r.heures=hr;r.remb=Math.round(ts.remb*100)/100;r.dep=Math.round(ts.dep*100)/100;
   $('r-save').disabled=true;msg('r-msg','Envoi…');
   const montant=eur(tot(r)-r.remb-r.dep)+(r.remb||r.dep?' net':'');
-  const envoi=C.jours.doc(ag+'_'+d).set(r);C.envois.doc(ag+'_'+d).set({agence:ag,date:d}).catch(()=>{});
+  const envoi=C.jours.doc(ag+'_'+d).set(r);C.envois.doc(ag+'_'+d).set(role==='patronne'?{agence:ag,date:d,modifDir:firebase.firestore.FieldValue.serverTimestamp()}:{agence:ag,date:d}).catch(()=>{});
   const fini=()=>{msg('r-msg',role==='patronne'?'Enregistré ('+montant+'). Les totaux sont mis à jour.':'Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
   const refuse=()=>msg('r-msg','Envoi refusé. Le récap ne peut être envoyé que le jour même ; sinon, demande à ta responsable de vérifier ton accès.','err');
   // Sans réseau (ou réseau très lent), l'envoi reste en attente sur le téléphone et part tout seul plus tard.
@@ -609,6 +612,16 @@ $('mf').addEventListener('submit',async e=>{e.preventDefault();const ag=$('t-age
 $('m-gerer').addEventListener('click',async e=>{const b=e.target.closest('[data-mret]');if(!b||!confirmer(b,'Sûr ?'))return;
   try{await majMons($('t-agence').value,L=>L.map(m=>m.id===b.dataset.mret?{...m,actif:false}:m));msg('m-msg','Moniteur retiré. Ses heures déjà notées restent dans l\'historique.','ok')}catch(err){msg('m-msg','Impossible de retirer ce moniteur.','err')}});
 
+
+// Prévient la secrétaire quand la direction a modifié (ou rempli) un de ses récaps des 7 derniers jours.
+async function avisModifs(){
+  const ag=maFiche.agence,[y,m,j]=today().split('-').map(Number),ids=[...Array(7)].map((_,i)=>{const d=new Date(y,m-1,j-i);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())});
+  const L=[];for(const d of ids){try{const x=await C.envois.doc(ag+'_'+d).get();const t=x.exists&&x.data().modifDir;if(t){const cle='vu-'+ag+'_'+d+'-'+t.seconds;if(!localStorage.getItem(cle))L.push({d,cle})}}catch(e){}}
+  $('r-avis').hidden=!L.length;
+  $('r-avis').innerHTML=L.map(x=>`<div class="avis"><span>✏️ La direction a modifié ton récap du <b>${esc(new Date(x.d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b>.</span><button type="button" class="soft" data-vu="${esc(x.cle)}">OK, vu</button></div>`).join('');
+}
+$('r-avis').addEventListener('click',e=>{const b=e.target.closest('[data-vu]');if(!b)return;try{localStorage.setItem(b.dataset.vu,'1')}catch(err){}b.closest('.avis').remove();if(!$('r-avis').children.length)$('r-avis').hidden=true});
+
 // ---------- secrétaire ----------
 async function demarrerSecretaire(){
   let nom=maFiche.agence;
@@ -618,6 +631,7 @@ async function demarrerSecretaire(){
   $('r-date').value=today();$('r-date').disabled=true;$('r-jour-note').hidden=false;
   if(maFiche.nom&&!$('r-par').value)$('r-par').value=maFiche.nom;
   renderHeuresForm({});
+  avisModifs();
   route();
 }
 
