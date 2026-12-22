@@ -62,6 +62,14 @@ button:disabled{opacity:.5;cursor:default}
 .sum{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 14px;padding:14px 4px 0;border-top:1px solid var(--line)}
 .sum b{font:400 32px/1 "DM Serif Display",serif}
 .big{width:100%;min-height:56px;font-size:17px}
+.totx{margin:18px 0 14px;padding:14px 4px 0;border-top:1px solid var(--line)}
+.totx-h{font-weight:500;font-size:14px;color:var(--mute);margin-bottom:4px}
+.tl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.tl span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:9px}
+.tl b{font-weight:600}
+.tl.all{border-bottom:0;padding-top:12px;margin-top:4px;border-top:2px solid var(--ink)}
+.tl.all span{font-weight:600;font-size:17px}.tl.all span::before{display:none}
+.tl.all b{font:400 30px/1 "DM Serif Display",serif}
 summary{cursor:pointer;font-weight:500;color:var(--mute);padding:12px 4px;list-style:none;min-height:44px}
 summary::-webkit-details-marker{display:none}
 summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;margin-right:8px;border:1px solid var(--line);color:var(--ink)}
@@ -151,7 +159,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 </div>
 <div class="insc"><div class="insc-h"><span>Inscriptions</span><b id="r-inscr-tot">0</b></div><div id="r-insc"></div></div>
 <div class="tiles" id="r-tiles"></div>
-<div class="sum"><span class="lab" style="margin:0">Total de la journée</span><b id="r-total">0,00 €</b></div>
+<div class="totx"><div class="totx-h">Totaux de la journée</div><div id="r-totaux"></div></div>
 <button type="submit" class="big" id="r-save">Envoyer mon récap</button>
 <p id="r-msg" class="msg" role="status"></p>
 <details>
@@ -173,6 +181,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 </div>
 <div class="hero" id="t-hero"></div>
 <div class="tiles" id="t-tiles"></div>
+<div class="card" style="margin-top:14px"><h2>Totaux du mois</h2><div id="t-totaux"></div></div>
 <div class="card" style="margin-top:14px"><h2>Ce soir</h2><div class="chips" id="t-today"></div></div>
 <div class="card"><h2>Par agence</h2><div id="t-ag"></div></div>
 <details class="card">
@@ -232,6 +241,7 @@ const MODES=[
  {k:'cpf',l:'CPF',c:'cpf',id:'r-cpf',i:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v5"/>'}];
 const PERMIS=[{k:'insc_b',l:'Permis B',c:'B'},{k:'insc_a2',l:'Permis A2',c:'A2'},{k:'insc_bsr',l:'BSR',c:'BSR'}];
 const detIns=S=>PERMIS.map(p=>p.c+' '+(S[p.k]||0)).join(' · ');
+const listeTotaux=(S,lab)=>MODES.map(m=>`<div class="tl" style="--c:var(--${m.c})"><span>Total ${m.l.toLowerCase().replace('cpf','CPF')}</span><b>${eur(S[m.k]||0)}</b></div>`).join('')+`<div class="tl all"><span>${lab}</span><b>${eur(MODES.reduce((s,m)=>s+(S[m.k]||0),0))}</b></div>`;
 const ico=m=>`<span class="ic">${SV}${m.i}</svg></span>`;
 const tot=r=>MODES.reduce((s,m)=>s+(r[m.k]||0),0);
 const CHECK=SV+'<path d="M5 12l5 5L20 7"/></svg>',CLOCK=SV+'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -295,7 +305,7 @@ auth.onAuthStateChanged(async u=>{
 $('r-tiles').innerHTML=MODES.map(m=>`<div class="tile" style="--c:var(--${m.c})"><label class="h" for="${m.id}">${ico(m)}${m.l}</label><div class="m"><input id="${m.id}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"><span>€</span></div></div>`).join('');
 $('r-date').value=today();
 try{$('r-par').value=localStorage.getItem('recap-par')||''}catch(e){}
-const majTotal=()=>{$('r-total').textContent=eur(MODES.reduce((s,m)=>s+num($(m.id).value),0))};
+const majTotal=()=>{const o={};MODES.forEach(m=>o[m.k]=num($(m.id).value));$('r-totaux').innerHTML=listeTotaux(o,'Total de tout')};
 MODES.forEach(m=>$(m.id).addEventListener('input',majTotal));
 $('r-insc').innerHTML=PERMIS.map(p=>`<div class="step"><span>${p.l}</span><span class="ctl"><button type="button" class="soft" data-p="${p.k}" data-d="-1" aria-label="Une inscription ${p.l} de moins">−</button><input id="r-${p.k}" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="Inscriptions ${p.l}"><button type="button" data-p="${p.k}" data-d="1" aria-label="Une inscription ${p.l} de plus">+</button></span></div>`).join('');
 const insVal=k=>Math.max(0,Math.min(999,Math.round(num($('r-'+k).value))));
@@ -421,6 +431,7 @@ function renderTableau(){
   $('t-mois-l').textContent=new Date(+y,+mo-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   const rs=filtres(),S=somme(rs),T=tot(S);
   $('t-hero').innerHTML=`<div><small>Encaissé ce mois-ci</small><b>${eur(T)}</b></div><div class="ins"><b>${S.inscriptions}</b><small>inscription${S.inscriptions>1?'s':''}</small><small class="det">${detIns(S)}</small></div>`;
+  $('t-totaux').innerHTML=listeTotaux(S,'Total de tout');
   $('t-tiles').innerHTML=MODES.map(m=>`<div class="tile" style="--c:var(--${m.c})"><div class="h">${ico(m)}${m.l}</div><div class="v">${eur(S[m.k])}</div><div class="p">${T?Math.round(S[m.k]/T*100):0} % du total</div></div>`).join('');
   const ids=$('t-agence').value?[$('t-agence').value]:[...new Set([...agences.map(a=>a.id),...rs.map(r=>r.agence)])];
   $('t-ag').innerHTML=ids.map(id=>{const x=rs.filter(r=>r.agence===id),s=somme(x),t=tot(s);
