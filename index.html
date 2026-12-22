@@ -67,6 +67,7 @@ button:disabled{opacity:.5;cursor:default}
 .jag .top b{font:400 21px/1.2 "DM Serif Display",serif}.jag .top span{color:var(--mute);font-size:14px}
 .jins{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
 .jins span{background:var(--bg);border-radius:99px;padding:6px 12px;font-size:14px}.jins b{font-weight:600}
+.modif{width:100%;margin-top:14px}
 .jno{color:var(--wait);font-weight:500;margin-top:6px}
 .sorties{margin-top:14px;border:1px solid var(--line);border-radius:18px;padding:14px}
 .sorties .ajout{width:100%;min-height:46px;margin-top:6px;font-size:15px}
@@ -179,6 +180,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <!-- SAISIE -->
 <section id="v-saisie" hidden>
 <form id="f" class="card" novalidate>
+<div id="r-dir" hidden><button type="button" class="soft" id="r-retour">‹ Retour à mes chiffres</button><h2 style="margin:16px 0 6px">Modifier ou compléter le récap</h2><p class="note" style="margin:0 0 14px">Ajoute ou corrige les paiements, les inscriptions et les dépenses, puis touche « Enregistrer ».</p></div>
 <div class="two">
 <div><label for="r-agence">Agence</label><select id="r-agence"></select></div>
 <div><label for="r-date">Jour</label><input id="r-date" type="date"></div>
@@ -313,7 +315,7 @@ function route(){
   if(!role)return;
   let v=location.hash.slice(1);
   if(role!=='patronne')v='saisie';
-  else if(!['tableau','reglages'].includes(v))v='tableau';
+  else if(!['tableau','reglages','saisie'].includes(v))v='tableau';
   montrer(v);
 }
 addEventListener('hashchange',route);
@@ -372,7 +374,7 @@ let prerempli=false;
 function remplir(r){
   if(!r){if(prerempli)viderForm();prerempli=false;$('r-save').textContent='Envoyer mon récap';msg('r-msg','');return}
   prerempli=true;
-  const det=PERMIS.some(p=>p.k in r);PERMIS.forEach((p,i)=>$('r-'+p.k).value=det?(r[p.k]||0):(i===0?(r.inscriptions||0):0));majIns();MODES.forEach(m=>$(m.id).value=r[m.k]||'');$('r-sorties').innerHTML='';(r.sorties||[]).forEach(ligneSortie);$('r-note').value=r.note||'';majTotal();
+  const det=PERMIS.some(p=>p.k in r);PERMIS.forEach((p,i)=>$('r-'+p.k).value=det?(r[p.k]||0):(i===0?(r.inscriptions||0):0));majIns();MODES.forEach(m=>$(m.id).value=r[m.k]||'');$('r-sorties').innerHTML='';(r.sorties||[]).forEach(ligneSortie);$('r-note').value=r.note||'';if(role==='patronne')$('r-par').value=r.par||'';majTotal();
   $('r-save').textContent='Mettre à jour le récap';msg('r-msg','Déjà envoyé'+(r.par?' par '+r.par:'')+' : tu peux corriger et renvoyer.');
 }
 function chargerExistant(){
@@ -395,7 +397,7 @@ $('f').addEventListener('submit',async e=>{
   $('r-save').disabled=true;msg('r-msg','Envoi…');
   const montant=eur(tot(r)-r.remb-r.dep)+(r.remb||r.dep?' net':'');
   const envoi=C.jours.doc(ag+'_'+d).set(r);C.envois.doc(ag+'_'+d).set({agence:ag,date:d}).catch(()=>{});
-  const fini=()=>{msg('r-msg','Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
+  const fini=()=>{msg('r-msg',role==='patronne'?'Enregistré ('+montant+'). Les totaux sont mis à jour.':'Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
   const refuse=()=>msg('r-msg','Envoi refusé. Le récap ne peut être envoyé que le jour même ; sinon, demande à ta responsable de vérifier ton accès.','err');
   // Sans réseau (ou réseau très lent), l'envoi reste en attente sur le téléphone et part tout seul plus tard.
   const attente=new Promise(ok=>setTimeout(()=>ok('attente'),navigator.onLine?8000:300));
@@ -423,7 +425,7 @@ async function demarrerSecretaire(){
 
 // ---------- patronne ----------
 function demarrerPatronne(){
-  $('nav').hidden=false;$('n-saisie').hidden=true;
+  $('nav').hidden=false;$('n-saisie').hidden=true;$('r-dir').hidden=false;
   let premiere=true;
   unsubs.push(C.ag.onSnapshot(s=>{
     if(premiere&&s.empty&&!s.metadata.fromCache){premiere=false;AGENCES_DE_DEPART.forEach((nom,i)=>C.ag.doc(slug(nom)).set({nom,ordre:i+1}).catch(()=>{}))}
@@ -515,14 +517,17 @@ function renderJour2(){
   $('j-l').textContent=new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const f=$('t-agence').value,ids=f?[f]:[],rs=recapsMois.filter(r=>r.date===jour);
   let h=ids.map(id=>{const r=rs.find(x=>x.agence===id);
-    if(!r)return`<div class="jag"><div class="top"><b>${esc(nomAg(id))}</b></div><p class="jno">Pas encore de récap ce jour-là.</p></div>`;
+    if(!r)return`<div class="jag"><div class="top"><b>${esc(nomAg(id))}</b></div><p class="jno">Pas encore de récap ce jour-là.</p><button type="button" class="soft modif" data-edit="${esc(id)}">+ Remplir le récap de ce jour</button></div>`;
     return`<div class="jag"><div class="top"><b>${esc(nomAg(id))}</b><span>${r.par?'envoyé par '+esc(r.par):''}</span></div>
     <div class="jins"><span><b>${+r.inscriptions||0}</b> inscription${(+r.inscriptions||0)>1?'s':''}</span>${PERMIS.map(p=>`<span>${p.c} <b>${+r[p.k]||0}</b></span>`).join('')}</div>
-    ${listeTotaux({...r,sortEsp:totSorties(r.sorties).esp},'Total de tout','Net de la journée')}${listeSorties(r.sorties)}${r.note?`<p class="note">« ${esc(r.note)} »</p>`:''}</div>`}).join('');
+    ${listeTotaux({...r,sortEsp:totSorties(r.sorties).esp},'Total de tout','Net de la journée')}${listeSorties(r.sorties)}${r.note?`<p class="note">« ${esc(r.note)} »</p>`:''}<button type="button" class="soft modif" data-edit="${esc(id)}">Modifier / ajouter des paiements</button></div>`}).join('');
   $('j-corps').innerHTML=h||'<p class="empty">Aucune agence.</p>';
 }
 const jourDecale=n=>{const [y,m,d]=jour.split('-').map(Number),x=new Date(y,m-1,d+n);jour=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
   if(jour.slice(0,7)!==mois){mois=jour.slice(0,7);recapsMois=[];renderTableau();ecouterMois()}else renderJour2()};
+$('j-corps').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;
+  $('r-agence').value=b.dataset.edit;$('r-date').value=jour;msg('r-msg','');location.hash='saisie';chargerExistant();scrollTo(0,0)});
+$('r-retour').addEventListener('click',()=>{location.hash='tableau';scrollTo(0,0)});
 $('j-prev').addEventListener('click',()=>jourDecale(-1));$('j-next').addEventListener('click',()=>jourDecale(1));
 function renderTableau(){
   renderJour2();
