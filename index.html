@@ -89,6 +89,17 @@ button:disabled{opacity:.5;cursor:default}
 .mon .sub{color:var(--mute);font-size:13px;margin-top:2px}
 .mon .bar{height:8px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}
 .mon .bar i{display:block;height:100%;border-radius:99px;background:var(--vir)}
+.paie{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.paie label{font-size:12px;color:var(--mute);margin:0 0 4px}
+.paie .chp{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.paie .chp input{border:0;background:transparent;padding:10px 0;min-height:44px;font:600 17px/1 "DM Sans",sans-serif;width:100%;text-align:right}
+.paie .chp span{color:var(--mute);font-size:14px;white-space:nowrap}
+.calc{margin-top:10px;border-radius:14px;background:var(--bg);padding:10px 14px;font-size:14px}
+.calc div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;color:var(--mute)}
+.calc div b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.calc .esp{border-top:1px dashed var(--line);margin-top:4px;padding-top:8px;color:var(--ink);font-weight:600;font-size:16px}
+.calc .esp b{color:var(--esp);font:400 22px/1 "DM Serif Display",serif}
+.calc .info{font-size:12px;padding-top:4px}
 .mon.off .top span:after{content:" (retiré)";color:var(--mute);font-weight:400;font-size:13px}
 .jh{margin:10px 0 0;color:var(--mute);font-size:14px}.jh b{color:var(--ink);font-weight:600}
 .jno{color:var(--wait);font-weight:500;margin-top:6px}
@@ -349,7 +360,7 @@ if(cfg.emulator){auth.useEmulator('http://'+cfg.emulator.auth,{disableWarnings:t
 // Hors connexion : Firebase garde une copie locale et met les envois en attente.
 fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 if('serviceWorker' in navigator&&!cfg.emulator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const C={ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois')};
+const C={ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:fs.collection('recap_paie')};
 
 let role=null,moi=null,maFiche=null,agences=[],secretaires=[],recapsMois=[],recapsJour=[],unsubs=[],unsubMois=null;
 let mois=today().slice(0,7);
@@ -502,14 +513,36 @@ function renderMoniteurs(){
   const vus=[...mons.filter(m=>m.actif!==false||tot[m.id]),...Object.keys(tot).filter(id=>!mons.some(m=>m.id===id)).map(id=>({id,nom:'Moniteur retiré',actif:false}))];
   const T=Object.values(tot).reduce((a,b)=>a+b,0),max=Math.max(1,...Object.values(tot));
   const ml=$('t-mois-l').textContent;
-  $('m-hero').innerHTML=`<div><small class="agt">${esc(nomAg(ag))}</small><small>Heures de conduite en ${esc(ml)}</small><b>${fmtH(T)}</b><small class="net">${vus.length} moniteur${vus.length>1?'s':''}</small></div>`;
-  $('m-list').innerHTML=vus.map(m=>`<div class="mon${m.actif===false?' off':''}"><div class="top"><span>${esc(m.nom)}</span><b>${fmtH(tot[m.id])}</b></div><div class="sub">${jours[m.id]||0} jour${(jours[m.id]||0)>1?'s':''} travaillé${(jours[m.id]||0)>1?'s':''}${jours[m.id]?' · '+fmtH(tot[m.id]/jours[m.id])+' par jour en moyenne':''}</div><div class="bar"><i style="width:${((tot[m.id]||0)/max*100).toFixed(1)}%"></i></div></div>`).join('')||'<p class="empty">Aucun moniteur pour cette agence. Ajoute-les juste en dessous.</p>';
+  const P=paiePour(ag);let TE=0,TD=0;vus.forEach(m=>{const c=calcPaie(tot[m.id],P[m.id]);TE+=c.esp;TD+=c.du});
+  $('m-hero').innerHTML=`<div><small class="agt">${esc(nomAg(ag))}</small><small>Heures de conduite en ${esc(ml)}</small><b>${fmtH(T)}</b><small class="net">${vus.length} moniteur${vus.length>1?'s':''}${TD?` · Salaires dus : <strong>${eur(TD)}</strong> · <strong>${eur(TE)}</strong> à donner en espèces`:''}</small></div>`;
+  if(document.activeElement?.closest?.('#m-list'))return;
+  $('m-list').innerHTML=vus.map(m=>`<div class="mon${m.actif===false?' off':''}"><div class="top"><span>${esc(m.nom)}</span><b>${fmtH(tot[m.id])}</b></div><div class="sub">${jours[m.id]||0} jour${(jours[m.id]||0)>1?'s':''} travaillé${(jours[m.id]||0)>1?'s':''}${jours[m.id]?' · '+fmtH(tot[m.id]/jours[m.id])+' par jour en moyenne':''}</div><div class="bar"><i style="width:${((tot[m.id]||0)/max*100).toFixed(1)}%"></i></div>${m.actif===false&&!tot[m.id]?'':ligPaie(m,tot[m.id],P[m.id])}</div>`).join('')||'<p class="empty">Aucun moniteur pour cette agence. Ajoute-les juste en dessous.</p>';
   const js=[...rs].filter(r=>r.heures&&Object.keys(r.heures).length).sort((a,b)=>a.date.localeCompare(b.date));
   $('m-jours').innerHTML=vus.length?'<thead><tr><th>Jour</th>'+vus.map(m=>`<th>${esc(m.nom)}</th>`).join('')+'<th>Total</th></tr></thead><tbody>'+
     (js.map(r=>`<tr><td>${esc(frDate(r.date))}</td>${vus.map(m=>`<td>${r.heures[m.id]?fmtH(r.heures[m.id]):'–'}</td>`).join('')}<td><b>${fmtH(Object.values(r.heures).reduce((a,b)=>a+(+b||0),0))}</b></td></tr>`).join('')||`<tr><td colspan="${vus.length+2}">Rien pour ce mois.</td></tr>`)+
     '</tbody><tfoot><tr><td><b>Total</b></td>'+vus.map(m=>`<td><b>${fmtH(tot[m.id])}</b></td>`).join('')+`<td><b>${fmtH(T)}</b></td></tr></tfoot>`:'';
   if(!document.activeElement?.closest?.('#m-gerer'))$('m-gerer').innerHTML=mons.filter(m=>m.actif!==false).map(m=>`<div class="ag"><span class="n">${esc(m.nom)}</span><button type="button" class="soft" data-mret="${esc(m.id)}">Retirer</button></div>`).join('')||'<p class="empty">Aucun moniteur.</p>';
 }
+
+// ---------- paie des moniteurs (visible seulement par la direction) ----------
+// recap_paie/{agence}_{mois} : {moniteurs:{id:{taux,virement}}} ; recap_paie/{agence} garde les derniers montants pour les mois suivants.
+const paieCache={};let paieCle='';
+const paiePour=ag=>{const k=ag+'_'+mois;if(paieCle!==k){paieCle=k;chargerPaie(ag,mois)}return paieCache[k]||{}};
+async function chargerPaie(ag,m){const k=ag+'_'+m;if(!ag)return;
+  try{const d=await C.paie.doc(k).get();let v=d.exists?d.data().moniteurs:null;
+    if(!v){const def=await C.paie.doc(ag).get();v=def.exists?def.data().moniteurs:{}}
+    paieCache[k]=v||{};if(paieCle===k)renderMoniteurs()}catch(e){}}
+const calcPaie=(h,p)=>{const taux=+p?.taux||0,vir=+p?.virement||0,du=Math.round((h||0)*taux*100)/100;return{taux,vir,du,esp:Math.max(0,Math.round((du-vir)*100)/100),trop:Math.max(0,Math.round((vir-du)*100)/100)}};
+const ligPaie=(m,h,p)=>{const c=calcPaie(h,p),v=x=>x?String(x).replace('.',','):'';
+  return`<div class="paie" data-paie="${esc(m.id)}"><div><label for="tx-${esc(m.id)}">Taux horaire</label><div class="chp"><input id="tx-${esc(m.id)}" data-champ="taux" type="text" inputmode="decimal" placeholder="0" value="${v(c.taux)}"><span>€ / h</span></div></div><div><label for="vr-${esc(m.id)}">Payé en virement ce mois</label><div class="chp"><input id="vr-${esc(m.id)}" data-champ="virement" type="text" inputmode="decimal" placeholder="0" value="${v(c.vir)}"><span>€</span></div></div></div><div class="calc" id="calc-${esc(m.id)}">${calcHtml(h,c)}</div>`};
+const calcHtml=(h,c)=>c.taux?`<div><span>${fmtH(h)} × ${eur(c.taux)}</span><b>${eur(c.du)}</b></div><div><span>Déjà payé en virement</span><b>− ${eur(c.vir)}</b></div><div class="esp"><span>À lui donner en espèces</span><b>${eur(c.esp)}</b></div>${c.trop?`<div class="info"><span>Le virement dépasse ses heures de ${eur(c.trop)}.</span></div>`:''}`:'<div class="info"><span>Mets son taux horaire pour calculer ce que tu lui dois.</span></div>';
+$('m-list').addEventListener('input',e=>{const box=e.target.closest('[data-paie]');if(!box)return;const id=box.dataset.paie,ag=$('t-agence').value,k=ag+'_'+mois;
+  const P=paieCache[k]=paieCache[k]||{};P[id]={...(P[id]||{}),[e.target.dataset.champ]:num(e.target.value)};
+  const rs=recapsMois.filter(r=>r.agence===ag),h=rs.reduce((a,r)=>a+(+(r.heures||{})[id]||0),0);$('calc-'+id).innerHTML=calcHtml(h,calcPaie(h,P[id]))});
+$('m-list').addEventListener('change',async e=>{if(!e.target.closest('[data-paie]'))return;const ag=$('t-agence').value,k=ag+'_'+mois,P=paieCache[k]||{};
+  try{await C.paie.doc(k).set({moniteurs:P});if(mois>=today().slice(0,7))await C.paie.doc(ag).set({moniteurs:P});msg('m-msg','Enregistré.','ok')}catch(err){msg('m-msg','Impossible d\'enregistrer le taux ou le virement.','err')}
+  renderMoniteurs()});
+$('m-list').addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.closest?.('#m-list'))renderMoniteurs()},50));
 const majMons=async(ag,f)=>{const fiche=agences.find(a=>a.id===ag);await C.ag.doc(ag).update({moniteurs:f((fiche?.moniteurs)||[])})};
 $('mf').addEventListener('submit',async e=>{e.preventDefault();const ag=$('t-agence').value,nom=$('m-nom').value.trim().slice(0,40);
   if(!ag)return msg('m-msg','Choisis l\'agence en haut.','err');if(!nom)return msg('m-msg','Écris le prénom du moniteur.','err');

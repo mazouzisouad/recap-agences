@@ -49,6 +49,9 @@ service cloud.firestore {
         && request.resource.data.date is string && duJour(request.resource.data.date)
         && id == request.resource.data.agence + '_' + request.resource.data.date;
     }
+    match /recap_paie/{id} {
+      allow read, write: if proprietaire();
+    }
     match /recap_jours/{id} {
       allow read, write: if proprietaire();
       allow create, update: if secretaireRecap()
