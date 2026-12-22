@@ -98,6 +98,15 @@ button:disabled{opacity:.5;cursor:default}
 .paye{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:600;font-size:15px}
 .paye b{color:var(--ok)}.paye button{min-height:38px;padding:4px 12px;font-size:13px}
 .reste{margin-top:8px;font-size:14px;color:var(--wait)}.reste b{color:var(--ink)}
+.hist{padding:12px 0;border-bottom:1px solid var(--line)}.hist:last-child{border-bottom:0}
+.hist .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.hist .top span{font-weight:600}
+.tend{font-size:12px;color:var(--mute);font-weight:500}.tend.up{color:var(--ok)}.tend.down{color:var(--err)}
+.cols{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;height:104px;margin-top:8px}
+.col{display:grid;grid-template-rows:16px 1fr 16px;align-items:end;justify-items:center;text-align:center}
+.col i{display:block;width:70%;max-width:30px;min-height:2px;border-radius:6px 6px 2px 2px;background:color-mix(in srgb,var(--vir) 45%,transparent);align-self:end}
+.col.cur i{background:var(--vir)}
+.col em{font-style:normal;font-size:10px;color:var(--mute);white-space:nowrap}.col.cur em{color:var(--ink);font-weight:600}
+.col small{font-size:11px;color:var(--mute)}
 .calc{margin-top:10px;border-radius:14px;background:var(--bg);padding:10px 14px;font-size:14px}
 .calc div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;color:var(--mute)}
 .calc div b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
@@ -127,6 +136,7 @@ button:disabled{opacity:.5;cursor:default}
 .tl.all{border-bottom:0;padding-top:12px;margin-top:4px;border-top:2px solid var(--ink)}
 .tl.all span{font-weight:600;font-size:17px}.tl.all span::before{display:none}
 .tl.all b{font:400 30px/1 "DM Serif Display",serif}
+.tl.neg b{color:var(--err)}
 summary{cursor:pointer;font-weight:500;color:var(--mute);padding:12px 4px;list-style:none;min-height:44px}
 summary::-webkit-details-marker{display:none}
 summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;margin-right:8px;border:1px solid var(--line);color:var(--ink)}
@@ -261,6 +271,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <div class="card donut-card" style="margin-top:14px"><h2>Répartition des paiements</h2><div id="t-tiles"></div></div>
 <div class="card donut-card" style="margin-top:14px"><h2>Répartition des inscriptions</h2><div id="t-cam-ins"></div></div>
 <div class="card" style="margin-top:14px"><h2>Totaux du mois <span id="t-tot-ag" style="color:var(--mute)"></span></h2><div id="t-totaux"></div></div>
+<div class="card" style="margin-top:14px"><h2>Bilan du mois</h2><div id="t-bilan"></div></div>
 <div class="card" style="margin-top:14px"><h2>Ce soir</h2><div class="chips" id="t-today"></div></div>
 
 <details class="card">
@@ -274,6 +285,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <section id="v-moniteurs" hidden>
 <div class="hero mo-hero" id="m-hero"></div>
 <div class="card" style="margin-top:14px"><h2>Heures du mois</h2><div id="m-list"></div></div>
+<div class="card" style="margin-top:14px"><h2>Sur les 6 derniers mois</h2><div id="m-histo"></div></div>
 <details class="card" style="margin-top:14px">
 <summary>Voir le détail jour par jour</summary>
 <div class="scroll"><table id="m-jours"></table></div>
@@ -510,6 +522,7 @@ $('r-agence').addEventListener('change',()=>renderHeuresForm({}));
 
 function renderMoniteurs(){
   if(!$('m-list'))return;
+  renderHisto();
   const ag=$('t-agence').value,fiche=agences.find(a=>a.id===ag),mons=(fiche?.moniteurs)||[];
   $('m-ag-nom').textContent=nomAg(ag)||'l\'agence';
   const rs=recapsMois.filter(r=>r.agence===ag),tot={},jours={};
@@ -528,6 +541,34 @@ function renderMoniteurs(){
   if(!document.activeElement?.closest?.('#m-gerer'))$('m-gerer').innerHTML=mons.filter(m=>m.actif!==false).map(m=>`<div class="ag"><span class="n">${esc(m.nom)}</span><button type="button" class="soft" data-mret="${esc(m.id)}">Retirer</button></div>`).join('')||'<p class="empty">Aucun moniteur.</p>';
 }
 
+
+// Bilan : tout l'argent (résultat) et la caisse espèces, pour l'agence choisie.
+function salaires(ag){const P=paiePour(ag),h={};recapsMois.filter(r=>r.agence===ag).forEach(r=>Object.entries(r.heures||{}).forEach(([id,x])=>h[id]=(h[id]||0)+(+x||0)));
+  let du=0,esp=0,donne=0,manque=0;new Set([...Object.keys(h),...Object.keys(P)]).forEach(id=>{const c=calcPaie(h[id],P[id]);du+=c.du;esp+=c.esp;donne+=Math.min(c.esp,+P[id]?.paye?.montant||0);if(h[id]&&!c.taux)manque++});
+  return{du,esp,donne,manque}}
+function bilan(ag,S,T){const sa=salaires(ag),res=T-S.remb-S.dep-sa.du,caisse=S.especes-S.sortEsp-sa.donne;
+  const l=(t,v,cl,c)=>`<div class="tl${cl?' '+cl:''}" style="--c:var(--${c||'mute'})"><span>${t}</span><b>${v}</b></div>`;
+  return`<div class="totx-h">Tout l'argent</div>${l('Encaissé',eur(T),'','ok')}${S.remb?l('Remboursements','− '+eur(S.remb),'moins'):''}${S.dep?l('Dépenses','− '+eur(S.dep),'moins'):''}${l('Salaires des moniteurs','− '+eur(sa.du),'moins')}${l('Ce qu\'il reste ce mois-ci',eur(res),'all'+(res<0?' neg':''))}
+  <div class="totx-h" style="margin-top:22px">La caisse espèces</div>${l('Espèces encaissées',eur(S.especes),'','esp')}${S.sortEsp?l('Remboursements et dépenses payés en espèces','− '+eur(S.sortEsp),'moins'):''}${l('Salaires donnés en espèces','− '+eur(sa.donne),'moins')}${l('Doit rester en caisse',eur(caisse),'all')}
+  ${sa.esp-sa.donne>0.005?`<p class="note" style="margin:8px 0 0">Il reste encore ${eur(sa.esp-sa.donne)} de salaires à donner en espèces (onglet Moniteurs).</p>`:''}${sa.manque?`<p class="note" style="margin:6px 0 0">${sa.manque} moniteur${sa.manque>1?'s n\'ont':' n\'a'} pas encore de taux horaire : ${sa.manque>1?'leurs salaires ne sont':'son salaire n\'est'} pas compté${sa.manque>1?'s':''}.</p>`:''}`}
+
+// ---------- moniteurs : comparaison sur 6 mois ----------
+const histo={};let histoCle='';
+const six=()=>{const [y,m]=mois.split('-').map(Number);return[5,4,3,2,1,0].map(n=>{const d=new Date(y,m-1-n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)})};
+async function chargerHisto(){const L=six(),k=L.join(',');if(histoCle===k)return;histoCle=k;
+  try{const q=await C.jours.where('mois','in',L).get();histo[k]=q.docs.map(d=>d.data());if(histoCle===k)renderHisto()}catch(e){}}
+function renderHisto(){const L=six(),k=L.join(','),ag=$('t-agence').value,el=$('m-histo');if(!el)return;
+  if(!histo[k]){el.innerHTML='<p class="empty">Chargement…</p>';chargerHisto();return}
+  const rs=[...histo[k].filter(r=>r.mois!==mois),...recapsMois].filter(r=>r.agence===ag),fiche=agences.find(a=>a.id===ag),mons=(fiche?.moniteurs)||[],h={};
+  rs.forEach(r=>Object.entries(r.heures||{}).forEach(([id,x])=>{h[id]=h[id]||{};h[id][r.mois]=(h[id][r.mois]||0)+(+x||0)}));
+  const vus=[...mons.filter(m=>m.actif!==false||h[m.id]),...Object.keys(h).filter(id=>!mons.some(m=>m.id===id)).map(id=>({id,nom:'Moniteur retiré',actif:false}))];
+  const max=Math.max(1,...Object.values(h).flatMap(o=>Object.values(o)));
+  const lm=x=>new Date(+x.slice(0,4),+x.slice(5)-1,1).toLocaleDateString('fr-FR',{month:'short'}).replace('.','');
+  el.innerHTML=vus.map(m=>{const v=L.map(x=>(h[m.id]||{})[x]||0),a=v[5],b=v[4],d=Math.round((a-b)*4)/4;
+    const tend=!b&&!a?'':!b?'<span class="tend up">nouveau</span>':`<span class="tend ${d>0?'up':d<0?'down':''}">${d>0?'↑ +':d<0?'↓ −':'= '}${d?fmtH(Math.abs(d)):'pareil'} vs mois d'avant</span>`;
+    return`<div class="hist"><div class="top"><span>${esc(m.nom)}</span>${tend}</div><div class="cols">${v.map((x,i)=>`<div class="col${i===5?' cur':''}"><em>${x?fmtH(x).replace(' h ','h').replace(' h','h'):''}</em><i style="height:${(x/max*100).toFixed(1)}%"></i><small>${lm(L[i])}</small></div>`).join('')}</div></div>`}).join('')||'<p class="empty">Aucun moniteur.</p>';
+}
+
 // ---------- paie des moniteurs (visible seulement par la direction) ----------
 // recap_jours/paie_{agence}_{mois} : {moniteurs:{id:{taux,virement}}} ; paie_{agence} garde les derniers montants pour les mois suivants.
 // Rangé dans recap_jours : lisible et modifiable par la direction seulement (aucune règle en plus à coller).
@@ -536,7 +577,7 @@ const paiePour=ag=>{const k=ag+'_'+mois;if(paieCle!==k){paieCle=k;chargerPaie(ag
 async function chargerPaie(ag,m){const k=ag+'_'+m;if(!ag)return;
   try{const d=await C.paie.doc(k).get();let v=d.exists?d.data().moniteurs:null;
     if(!v){const def=await C.paie.doc(ag).get();v=def.exists?def.data().moniteurs:{}}
-    paieCache[k]=v||{};if(paieCle===k)renderMoniteurs()}catch(e){}}
+    paieCache[k]=v||{};if(paieCle===k)renderTableau()}catch(e){}}
 const calcPaie=(h,p)=>{const taux=+p?.taux||0,vir=+p?.virement||0,du=Math.round((h||0)*taux*100)/100;return{taux,vir,du,esp:Math.max(0,Math.round((du-vir)*100)/100),trop:Math.max(0,Math.round((vir-du)*100)/100)}};
 const ligPaie=(m,h,p)=>{const c=calcPaie(h,p),v=x=>x?String(x).replace('.',','):'';
   return`<div class="paie" data-paie="${esc(m.id)}"><div><label for="tx-${esc(m.id)}">Taux horaire</label><div class="chp"><input id="tx-${esc(m.id)}" data-champ="taux" type="text" inputmode="decimal" placeholder="0" value="${v(c.taux)}"><span>€ / h</span></div></div><div><label for="vr-${esc(m.id)}">Payé en virement ce mois</label><div class="chp"><input id="vr-${esc(m.id)}" data-champ="virement" type="text" inputmode="decimal" placeholder="0" value="${v(c.vir)}"><span>€</span></div></div></div><div class="calc" id="calc-${esc(m.id)}">${calcHtml(h,c)}</div>${btnPaye(m,c,p)}`};
@@ -718,6 +759,7 @@ function renderTableau(){
   $('t-jours').innerHTML='<thead><tr><th>Jour</th><th class="l">Agence</th><th>Inscr.</th><th>B</th><th>A2</th><th>BSR</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Virements</th><th>CPF</th><th>Total</th><th>Rembours.</th><th>Dépenses</th><th>Net</th><th class="l">Par</th><th class="l">Remarque</th></tr></thead><tbody>'+
     (tri.map(r=>`<tr><td>${esc(frDate(r.date))}</td><td class="l">${esc(nomAg(r.agence))}</td><td>${+r.inscriptions||0}</td>${PERMIS.map(p=>`<td>${+r[p.k]||0}</td>`).join('')}<td>${eur(r.especes)}</td><td>${eur(r.cheques)}</td><td>${eur(r.cb)}</td><td>${eur(r.virements)}</td><td>${eur(r.cpf)}</td><td><b>${eur(tot(r))}</b></td><td>${eur(r.remb)}</td><td>${eur(r.dep)}</td><td><b>${eur(tot(r)-(r.remb||0)-(r.dep||0))}</b></td><td class="l">${esc(r.par)}</td><td class="l">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="17">Rien pour ce mois.</td></tr>')+'</tbody>'+
     (rs.length?`<tfoot><tr><td><b>Total</b></td><td class="l"></td><td><b>${S.inscriptions}</b></td>${PERMIS.map(p=>`<td><b>${S[p.k]}</b></td>`).join('')}${MODES.map(m=>`<td><b>${eur(S[m.k])}</b></td>`).join('')}<td><b>${eur(T)}</b></td><td><b>${eur(S.remb)}</b></td><td><b>${eur(S.dep)}</b></td><td><b>${eur(T-S.remb-S.dep)}</b></td><td class="l"></td><td class="l"></td></tr></tfoot>`:'');
+  $('t-bilan').innerHTML=bilan($('t-agence').value,S,T);
   renderMoniteurs();
 }
 $('t-agence').addEventListener('change',renderTableau);
