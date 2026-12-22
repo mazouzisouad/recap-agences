@@ -428,14 +428,15 @@ function renderTableau(){
   const tri=[...rs].sort((a,b)=>b.date.localeCompare(a.date)||nomAg(a.agence).localeCompare(nomAg(b.agence)));
   $('t-nb').textContent=rs.length+' récap'+(rs.length>1?'s':'')+' ce mois-ci';
   $('t-jours').innerHTML='<thead><tr><th>Jour</th><th class="l">Agence</th><th>Inscr.</th><th>B</th><th>A2</th><th>BSR</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Virements</th><th>CPF</th><th>Total</th><th class="l">Par</th><th class="l">Remarque</th></tr></thead><tbody>'+
-    (tri.map(r=>`<tr><td>${esc(frDate(r.date))}</td><td class="l">${esc(nomAg(r.agence))}</td><td>${+r.inscriptions||0}</td>${PERMIS.map(p=>`<td>${+r[p.k]||0}</td>`).join('')}<td>${eur(r.especes)}</td><td>${eur(r.cheques)}</td><td>${eur(r.cb)}</td><td>${eur(r.virements)}</td><td>${eur(r.cpf)}</td><td><b>${eur(tot(r))}</b></td><td class="l">${esc(r.par)}</td><td class="l">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="14">Rien pour ce mois.</td></tr>')+'</tbody>';
+    (tri.map(r=>`<tr><td>${esc(frDate(r.date))}</td><td class="l">${esc(nomAg(r.agence))}</td><td>${+r.inscriptions||0}</td>${PERMIS.map(p=>`<td>${+r[p.k]||0}</td>`).join('')}<td>${eur(r.especes)}</td><td>${eur(r.cheques)}</td><td>${eur(r.cb)}</td><td>${eur(r.virements)}</td><td>${eur(r.cpf)}</td><td><b>${eur(tot(r))}</b></td><td class="l">${esc(r.par)}</td><td class="l">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="14">Rien pour ce mois.</td></tr>')+'</tbody>'+
+    (rs.length?`<tfoot><tr><td><b>Total</b></td><td class="l"></td><td><b>${S.inscriptions}</b></td>${PERMIS.map(p=>`<td><b>${S[p.k]}</b></td>`).join('')}${MODES.map(m=>`<td><b>${eur(S[m.k])}</b></td>`).join('')}<td><b>${eur(T)}</b></td><td class="l"></td><td class="l"></td></tr></tfoot>`:'');
 }
 $('t-agence').addEventListener('change',renderTableau);
 const decale=n=>{const [y,m]=mois.split('-').map(Number),d=new Date(y,m-1+n,1);mois=d.getFullYear()+'-'+pad(d.getMonth()+1);recapsMois=[];renderTableau();ecouterMois()};
 $('t-prev').addEventListener('click',()=>decale(-1));$('t-next').addEventListener('click',()=>decale(1));
 $('t-copy').addEventListener('click',async()=>{
   const rs=[...filtres()].sort((a,b)=>a.date.localeCompare(b.date)),v=n=>String(n||0).replace('.',',');
-  const txt=['Date\tAgence\tInscriptions\tPermis B\tA2\tBSR\tEspèces\tChèques\tCB\tVirements\tCPF\tTotal\tSaisi par\tRemarque',...rs.map(r=>[frDate(r.date),nomAg(r.agence),r.inscriptions||0,...PERMIS.map(p=>r[p.k]||0),v(r.especes),v(r.cheques),v(r.cb),v(r.virements),v(r.cpf),v(tot(r)),r.par||'',(r.note||'').replace(/\s+/g,' ')].join('\t'))].join('\n');
+  const txt=['Date\tAgence\tInscriptions\tPermis B\tA2\tBSR\tEspèces\tChèques\tCB\tVirements\tCPF\tTotal\tSaisi par\tRemarque',...rs.map(r=>[frDate(r.date),nomAg(r.agence),r.inscriptions||0,...PERMIS.map(p=>r[p.k]||0),v(r.especes),v(r.cheques),v(r.cb),v(r.virements),v(r.cpf),v(tot(r)),r.par||'',(r.note||'').replace(/\s+/g,' ')].join('\t')),(()=>{const S=somme(rs);return['Total','',S.inscriptions,...PERMIS.map(p=>S[p.k]),...MODES.map(m=>v(S[m.k])),v(tot(S)),'',''].join('\t')})()].join('\n');
   const b=$('t-copy');
   try{await navigator.clipboard.writeText(txt);b.textContent='Copié !'}catch(e){b.textContent='Copie refusée'}
   setTimeout(()=>b.textContent='Copier pour Excel',2500);
