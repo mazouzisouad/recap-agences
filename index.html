@@ -141,6 +141,8 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 .add{display:flex;gap:10px;flex-wrap:wrap}.add input{flex:1 1 200px}
 .empty{text-align:center;color:var(--mute);padding:18px}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
+#tirer{position:fixed;left:50%;top:0;transform:translate(-50%,-60px);z-index:20;padding:10px 18px;border-radius:99px;background:var(--dark);color:var(--darkink);font-size:14px;font-weight:500;box-shadow:0 6px 20px rgb(0 0 0/.15);transition:transform .2s;pointer-events:none}
+#tirer span{display:inline-block;transition:transform .2s}#tirer.pret span{transform:rotate(180deg)}
 #horsligne{position:sticky;top:0;z-index:5;margin:10px auto 0;max-width:760px;padding:10px 16px;border-radius:14px;background:color-mix(in srgb,var(--wait) 18%,var(--card));color:var(--ink);font-size:14px;font-weight:500;text-align:center}
 #chargement{text-align:center;color:var(--mute);padding:40px 0}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
@@ -156,6 +158,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <nav id="nav" hidden><a href="#saisie" id="n-saisie">Récap du soir</a><a href="#tableau" id="n-tableau">Mes chiffres</a><a href="#reglages" id="n-reglages">Réglages</a></nav>
 </header>
 
+<div id="tirer" aria-hidden="true"><span>↓</span> Tire pour actualiser</div>
 <div id="horsligne" hidden>Pas de réseau : tu peux remplir ton récap, il partira tout seul dès que la connexion revient.</div>
 <main>
 <p id="chargement">Chargement…</p>
@@ -410,6 +413,18 @@ $('f').addEventListener('submit',async e=>{
   $('r-save').disabled=false;
 });
 
+// Tirer vers le bas en haut de l'écran pour actualiser (aussi dans l'appli installée sur l'écran d'accueil).
+(()=>{let y0=null,d=0;const t=$('tirer'),SEUIL=90;
+  addEventListener('touchstart',e=>{y0=(scrollY<=0&&!e.target.closest('input,select,textarea'))?e.touches[0].clientY:null;d=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0===null)return;d=e.touches[0].clientY-y0;if(d<=0){t.style.transform='';return}
+    const v=Math.min(d,140);t.style.transition='none';t.style.transform=`translate(-50%,${v*0.6-40}px)`;
+    t.classList.toggle('pret',d>SEUIL);t.lastChild.textContent=d>SEUIL?' Relâche pour actualiser':' Tire pour actualiser'},{passive:true});
+  addEventListener('touchend',async()=>{if(y0===null)return;const ok=d>SEUIL;y0=null;t.style.transition='';
+    if(!ok){t.style.transform='';t.classList.remove('pret');return}
+    t.lastChild.textContent=' Actualisation…';t.style.transform='translate(-50%,24px)';
+    try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch(err){}
+    location.reload()});
+})();
 const majReseau=()=>{$('horsligne').hidden=navigator.onLine};addEventListener('online',majReseau);addEventListener('offline',majReseau);majReseau();
 
 // ---------- secrétaire ----------
