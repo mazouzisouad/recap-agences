@@ -68,6 +68,24 @@ button:disabled{opacity:.5;cursor:default}
 .jins{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
 .jins span{background:var(--bg);border-radius:99px;padding:6px 12px;font-size:14px}.jins b{font-weight:600}
 .modif{width:100%;margin-top:14px}
+.donut-wrap{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:22px;align-items:center}
+@media(max-width:420px){.donut-wrap{grid-template-columns:1fr;justify-items:center}}
+.donut{position:relative;width:100%;max-width:210px;aspect-ratio:1}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:4.2}
+.donut .fond{stroke:var(--line)}
+.donut .seg{stroke:var(--c);stroke-linecap:butt;transition:stroke-dasharray .6s}
+.donut .mil{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut .mil small{color:var(--mute);font-size:13px}
+.donut .mil b{font:400 26px/1.1 "DM Serif Display",serif}
+.dleg{display:grid;gap:4px;width:100%}
+.dl{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.dl:last-child{border-bottom:0}
+.dl i{width:12px;height:12px;border-radius:4px;background:var(--c)}
+.dl span{font-weight:500}.dl span small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.dl b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.dl.zero{opacity:.45}
+.solist .com{display:block;color:var(--mute);font-style:italic;margin-top:2px}
 .jno{color:var(--wait);font-weight:500;margin-top:6px}
 .sorties{margin-top:14px;border:1px solid var(--line);border-radius:18px;padding:14px}
 .sorties .ajout{width:100%;min-height:46px;margin-top:6px;font-size:15px}
@@ -217,7 +235,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <div id="j-corps"></div></div>
 <h2 style="margin:26px 4px 0">Le mois</h2>
 <div class="hero" id="t-hero"></div>
-<div class="tiles" id="t-tiles"></div>
+<div class="card donut-card" style="margin-top:14px"><h2>Répartition des paiements</h2><div class="donut-wrap" id="t-tiles"></div></div>
 <div class="card" style="margin-top:14px"><h2>Totaux du mois <span id="t-tot-ag" style="color:var(--mute)"></span></h2><div id="t-totaux"></div></div>
 <div class="card" style="margin-top:14px"><h2>Ce soir</h2><div class="chips" id="t-today"></div></div>
 
@@ -291,7 +309,7 @@ const listeTotaux=(S,lab,labNet)=>{const T=MODES.reduce((s,m)=>s+(S[m.k]||0),0),
   h+=`<div class="tl all"><span>${labNet||'Net'}</span><b>${eur(T-remb-dep)}</b></div>`;
   if(S.sortEsp)h+=`<div class="tl caisse"><span>Espèces restant en caisse</span><b>${eur((S.especes||0)-S.sortEsp)}</b></div>`;
   return h};
-const listeSorties=L=>(L&&L.length)?`<ul class="solist">${L.map(x=>`<li>${esc(typeL(x.type))} · ${esc(modeL(x.mode))} : <b>− ${eur(+x.montant||0)}</b>${x.motif?' — '+esc(x.motif):''}</li>`).join('')}</ul>`:'';
+const listeSorties=L=>(L&&L.length)?`<ul class="solist">${L.map(x=>`<li>${esc(typeL(x.type))} · ${esc(modeL(x.mode))} : <b>− ${eur(+x.montant||0)}</b>${x.motif?`<small class="com">💬 ${esc(x.motif)}</small>`:''}</li>`).join('')}</ul>`:'';
 const ico=m=>`<span class="ic">${SV}${m.i}</svg></span>`;
 const tot=r=>MODES.reduce((s,m)=>s+(r[m.k]||0),0);
 const CHECK=SV+'<path d="M5 12l5 5L20 7"/></svg>',CLOCK=SV+'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -359,7 +377,7 @@ $('r-tiles').innerHTML=MODES.map(m=>`<div class="tile" style="--c:var(--${m.c})"
 $('r-date').value=today();
 try{$('r-par').value=localStorage.getItem('recap-par')||''}catch(e){}
 const ligneSortie=(x={})=>{const d=document.createElement('div');d.className='so';
-  d.innerHTML=`<select class="ty" aria-label="Type">${SORT_TYPES.map(t=>`<option value="${t.k}"${x.type===t.k?' selected':''}>${t.l}</option>`).join('')}</select><select class="mo" aria-label="Payé en">${SORT_MODES.map(t=>`<option value="${t.k}"${x.mode===t.k?' selected':''}>${t.l}</option>`).join('')}</select><button type="button" class="del" aria-label="Supprimer cette ligne">✕</button><div class="mt"><input class="mn" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Montant" value="${x.montant||''}" aria-label="Montant"><span>€</span></div><input class="mf" type="text" maxlength="80" placeholder="Motif (facultatif)" value="${esc(x.motif||'')}" aria-label="Motif">`;
+  d.innerHTML=`<select class="ty" aria-label="Type">${SORT_TYPES.map(t=>`<option value="${t.k}"${x.type===t.k?' selected':''}>${t.l}</option>`).join('')}</select><select class="mo" aria-label="Payé en">${SORT_MODES.map(t=>`<option value="${t.k}"${x.mode===t.k?' selected':''}>${t.l}</option>`).join('')}</select><button type="button" class="del" aria-label="Supprimer cette ligne">✕</button><div class="mt"><input class="mn" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Montant" value="${x.montant||''}" aria-label="Montant"><span>€</span></div><input class="mf" type="text" maxlength="80" placeholder="Commentaire : c'est quoi ? (ex. essence Clio, papier…)" value="${esc(x.motif||'')}" aria-label="Motif">`;
   $('r-sorties').appendChild(d)};
 const lireSorties=()=>[...document.querySelectorAll('#r-sorties .so')].map(d=>({type:d.querySelector('.ty').value,mode:d.querySelector('.mo').value,montant:Math.min(999999,Math.round(num(d.querySelector('.mn').value)*100)/100),motif:d.querySelector('.mf').value.trim().slice(0,80)})).filter(x=>x.montant>0).slice(0,15);
 $('r-sort-add').addEventListener('click',()=>{ligneSortie();majTotal();const l=$('r-sorties').lastElementChild.querySelector('.mn');l.focus()});
@@ -544,6 +562,13 @@ $('j-corps').addEventListener('click',e=>{const b=e.target.closest('[data-edit]'
   $('r-agence').value=b.dataset.edit;$('r-date').value=jour;msg('r-msg','');location.hash='saisie';chargerExistant();scrollTo(0,0)});
 $('r-retour').addEventListener('click',()=>{location.hash='tableau';scrollTo(0,0)});
 $('j-prev').addEventListener('click',()=>jourDecale(-1));$('j-next').addEventListener('click',()=>jourDecale(1));
+// Camembert (anneau) des modes de paiement de l'agence choisie.
+function donut(S,T){
+  const parts=MODES.map(m=>({m,v:S[m.k]||0})).filter(x=>x.v>0),gap=parts.length>1?1.2:0;let pos=0;
+  const segs=parts.map(x=>{const len=x.v/T*100,vis=Math.max(len-gap,0.4),o=`<circle class="seg" style="--c:var(--${x.m.c})" r="15.915" cx="21" cy="21" stroke-dasharray="${vis.toFixed(2)} ${(100-vis).toFixed(2)}" stroke-dashoffset="${(-pos-gap/2).toFixed(2)}"/>`;pos+=len;return o}).join('');
+  const leg=[...MODES].sort((a,b)=>(S[b.k]||0)-(S[a.k]||0)).map(m=>{const v=S[m.k]||0;return`<div class="dl${v?'':' zero'}" style="--c:var(--${m.c})"><i></i><span>${m.l}<small>${T?Math.round(v/T*100):0} %</small></span><b>${eur(v)}</b></div>`}).join('');
+  return`<div class="donut"><svg viewBox="0 0 42 42" aria-hidden="true"><circle class="fond" r="15.915" cx="21" cy="21"/>${segs}</svg><div class="mil"><small>Encaissé</small><b>${eur(T)}</b></div></div><div class="dleg">${leg}</div>`;
+}
 function renderTableau(){
   renderJour2();
   const [y,mo]=mois.split('-');
@@ -552,7 +577,7 @@ function renderTableau(){
   $('t-hero').innerHTML=`<div><small class="agt">${esc(nomAg($('t-agence').value))}</small><small>Encaissé ce mois-ci</small><b>${eur(T)}</b>${S.remb||S.dep?`<small class="net">Net après remboursements et dépenses : <strong>${eur(T-S.remb-S.dep)}</strong></small>`:''}</div><div class="ins"><b>${S.inscriptions}</b><small>inscription${S.inscriptions>1?'s':''}</small><small class="det">${detIns(S)}</small></div>${comparaison(S,T)}`;
   $('t-tot-ag').textContent='· '+nomAg($('t-agence').value);
   $('t-totaux').innerHTML=listeTotaux(S,'Total de tout','Net du mois')+(Object.keys(S.parType).length?`<div class="totx-h" style="margin-top:16px">Détail des sorties</div>${SORT_TYPES.filter(t=>S.parType[t.k]).map(t=>`<div class="tl moins"><span>${t.l}</span><b>− ${eur(S.parType[t.k])}</b></div>`).join('')}`:'');
-  $('t-tiles').innerHTML=MODES.map(m=>`<div class="tile" style="--c:var(--${m.c})"><div class="h">${ico(m)}${m.l}</div><div class="v">${eur(S[m.k])}</div><div class="p">${T?Math.round(S[m.k]/T*100):0} % du total</div></div>`).join('');
+  $('t-tiles').innerHTML=donut(S,T);
   const tri=[...rs].sort((a,b)=>b.date.localeCompare(a.date)||nomAg(a.agence).localeCompare(nomAg(b.agence)));
   $('t-nb').textContent=rs.length+' récap'+(rs.length>1?'s':'')+' ce mois-ci';
   $('t-jours').innerHTML='<thead><tr><th>Jour</th><th class="l">Agence</th><th>Inscr.</th><th>B</th><th>A2</th><th>BSR</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Virements</th><th>CPF</th><th>Total</th><th>Rembours.</th><th>Dépenses</th><th>Net</th><th class="l">Par</th><th class="l">Remarque</th></tr></thead><tbody>'+
