@@ -10,9 +10,9 @@ service cloud.firestore {
     function connecte() { return request.auth != null && request.auth.token.email != null; }
     function email() { return request.auth.token.email.lower(); }
     function proprietaire() {
-      return connecte() && email() in [
+      return connecte() && (email() in [
         'votre-email@exemple.fr'
-      ];
+      ] || exists(/databases/$(database)/documents/recap_direction/$(email())));
     }
 
     // Propriétaires : tout. Secrétaire : envoie seulement le récap de SON agence,
@@ -34,6 +34,10 @@ service cloud.firestore {
     match /recap_agences/{id} {
       allow read: if true;
       allow write: if proprietaire();
+    }
+    match /recap_direction/{mail} {
+      allow get: if connecte() && mail == email();
+      allow read, write: if proprietaire();
     }
     match /recap_secretaires/{mail} {
       allow get: if connecte() && mail == email();

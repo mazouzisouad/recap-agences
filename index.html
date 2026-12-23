@@ -308,16 +308,17 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <div class="card">
 <h2>Secrétaires</h2>
 <div id="s-list"></div>
+<div id="d-box" hidden><h2 style="margin-top:22px">Direction</h2><div id="d-list"></div></div>
 </div>
 <form id="sf" class="card stackf" novalidate>
-<h2>Nouvelle secrétaire</h2>
+<h2>Nouvel accès</h2>
 <div><label for="s-nom">Prénom</label><input id="s-nom" type="text"></div>
 <div><label for="s-mail">Identifiant (e-mail)</label><input id="s-mail" type="email" inputmode="email" autocomplete="off"></div>
 <div><label for="s-mdp">Mot de passe (6 caractères minimum)</label><input id="s-mdp" type="text" autocomplete="new-password"></div>
-<div><label for="s-ag">Agence</label><select id="s-ag"></select></div>
+<div><label for="s-ag">Agence (ou Direction)</label><select id="s-ag"></select></div>
 <button type="submit">Créer son accès</button>
 <p id="s-msg" class="msg" role="status"></p>
-<p class="note">Donne-lui ensuite l'adresse de cette page, son e-mail et son mot de passe. Elle ne verra que le formulaire de son agence.</p>
+<p class="note">Donne-lui ensuite l'adresse de cette page, son e-mail et son mot de passe. Une secrétaire ne voit que le formulaire de son agence. Avec « Direction », la personne voit et peut modifier tout, comme toi (paie des moniteurs comprise).</p>
 </form>
 <div class="card">
 <h2>Agences</h2>
@@ -383,7 +384,7 @@ if(cfg.emulator){auth.useEmulator('http://'+cfg.emulator.auth,{disableWarnings:t
 // Hors connexion : Firebase garde une copie locale et met les envois en attente.
 fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 if('serviceWorker' in navigator&&!cfg.emulator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const C={ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
+const C={dir:fs.collection('recap_direction'),ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
 
 let role=null,moi=null,maFiche=null,agences=[],secretaires=[],recapsMois=[],recapsJour=[],unsubs=[],unsubMois=null;
 let mois=today().slice(0,7);
@@ -648,6 +649,7 @@ function demarrerPatronne(){
     premiere=false;
     agences=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ordre||0)-(b.ordre||0));renderAgences();
   },()=>{}));
+  unsubs.push(C.dir.onSnapshot(s=>{direction=s.docs.map(d=>({mail:d.id,...d.data()}));renderDir()},()=>{}));
   unsubs.push(C.sec.onSnapshot(s=>{secretaires=s.docs.map(d=>({mail:d.id,...d.data()})).sort((a,b)=>(a.nom||a.mail).localeCompare(b.nom||b.mail));renderSecr()},()=>{}));
   unsubs.push(C.jours.where('date','==',today()).onSnapshot(s=>{recapsJour=s.docs.map(d=>d.data());renderJour()},()=>{}));
   ecouterMois();route();
@@ -658,10 +660,19 @@ function renderAgences(){
   const opts=agences.map(a=>`<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('');
   const sel=$('r-agence'),cur=sel.value;sel.innerHTML=opts||'<option value="">Aucune agence</option>';if(agences.some(a=>a.id===cur))sel.value=cur;
   const ta=$('t-agence'),tc=ta.value;ta.innerHTML=opts;if(agences.some(a=>a.id===tc))ta.value=tc;majSeg();
-  const sa=$('s-ag'),sc=sa.value;sa.innerHTML=opts;if(agences.some(a=>a.id===sc))sa.value=sc;
+  const sa=$('s-ag'),sc=sa.value;sa.innerHTML=opts+'<option value="__direction">Direction (accès complet)</option>';if(sc==='__direction')sa.value=sc;else if(agences.some(a=>a.id===sc))sa.value=sc;
   $('a-list').innerHTML=agences.map(a=>`<div class="ag"><span class="n">${esc(a.nom)}</span><button type="button" class="soft" data-del="${esc(a.id)}">Retirer</button></div>`).join('')||'<p class="empty">Aucune agence.</p>';
   chargerExistant();renderSecr();renderJour();renderTableau();renderHeuresForm();
 }
+let direction=[];
+function renderDir(){$('d-box').hidden=!direction.length;
+  $('d-list').innerHTML=direction.map(d=>`<div class="ag"><span class="n">${esc(d.nom||d.mail)}<small>${esc(d.mail)}</small></span><span class="act"><button type="button" class="soft" data-mdp="${esc(d.mail)}">Nouveau mot de passe</button>${d.mail===moi?'':`<button type="button" class="soft" data-dret="${esc(d.mail)}">Retirer</button>`}</span></div>`).join('')}
+$('d-list').addEventListener('click',async e=>{
+  const m=e.target.closest('[data-mdp]');
+  if(m){try{await auth.sendPasswordResetEmail(m.dataset.mdp);msg('s-msg','E-mail envoyé à '+m.dataset.mdp+' pour choisir un nouveau mot de passe (penser aux spams).','ok')}catch(err){msg('s-msg','Impossible d\'envoyer l\'e-mail.','err')}return}
+  const b=e.target.closest('[data-dret]');if(!b||!confirmer(b,'Sûr ?'))return;
+  try{await C.dir.doc(b.dataset.dret).delete();msg('s-msg','Accès direction retiré.','ok')}catch(err){msg('s-msg','Impossible de retirer cet accès.','err')}
+});
 function renderSecr(){
   if(document.activeElement?.dataset?.sec)return;
   $('s-list').innerHTML=secretaires.map(s=>`<div class="ag"><span class="n">${esc(s.nom||s.mail)}<small>${esc(s.mail)}</small></span><span class="act"><select data-sec="${esc(s.mail)}" aria-label="Agence de ${esc(s.nom||s.mail)}">${agences.map(a=>`<option value="${esc(a.id)}"${a.id===s.agence?' selected':''}>${esc(a.nom)}</option>`).join('')}</select><button type="button" class="soft" data-mdp="${esc(s.mail)}">Nouveau mot de passe</button><button type="button" class="soft" data-retire="${esc(s.mail)}">Retirer</button></span></div>`).join('')||'<p class="empty">Aucune secrétaire pour l\'instant. Crée son accès juste en dessous.</p>';
@@ -691,6 +702,7 @@ $('sf').addEventListener('submit',async e=>{
   try{await a2.createUserWithEmailAndPassword(mail,mdp)}
   catch(err){if(err.code==='auth/email-already-in-use')res='existe';else{msg('s-msg',err.code==='auth/weak-password'?'Mot de passe trop faible.':'Impossible de créer ce compte.','err');return}}
   finally{try{await a2.signOut()}catch(e2){}}
+  if(ag==='__direction'){try{await C.dir.doc(mail).set({nom});$('s-nom').value='';$('s-mail').value='';$('s-mdp').value='';msg('s-msg',`Accès direction créé pour ${nom}${res==='existe'?' (son compte existait déjà, il garde son mot de passe)':''}.`,'ok')}catch(err){msg('s-msg','Impossible de donner l\'accès direction. As-tu bien collé les dernières règles dans Firebase ?','err')}return}
   try{await C.sec.doc(mail).set({nom,agence:ag});
     $('s-nom').value='';$('s-mail').value='';$('s-mdp').value='';
     msg('s-msg',res==='cree'?`Accès créé pour ${nom} (${nomAg(ag)}).`:`Ce compte existait déjà : ${nom} garde son mot de passe et a maintenant accès au récap de ${nomAg(ag)}.`,'ok')}
