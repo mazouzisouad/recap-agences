@@ -209,6 +209,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
 #tirer{position:fixed;left:50%;top:0;transform:translate(-50%,-60px);opacity:0;visibility:hidden;z-index:20;padding:10px 18px;border-radius:99px;background:var(--dark);color:var(--darkink);font-size:14px;font-weight:500;box-shadow:0 6px 20px rgb(0 0 0/.15);transition:transform .2s;pointer-events:none}
 #tirer.vu{opacity:1;visibility:visible}#tirer span{display:inline-block;transition:transform .2s}#tirer.pret span{transform:rotate(180deg)}
+#r-ok{margin-bottom:12px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--ok) 16%,var(--card));border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);font-size:15px;font-weight:500}
 #r-avis .avis{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--vir) 14%,var(--card));border:1px solid color-mix(in srgb,var(--vir) 35%,transparent);font-size:15px}
 #r-avis .avis button{min-height:40px;padding:6px 14px;white-space:nowrap}
 #f.card{border-top:6px solid var(--ag,var(--line))}
@@ -251,6 +252,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 
 <!-- SAISIE -->
 <section id="v-saisie" hidden>
+<div id="r-ok" hidden></div>
 <div id="r-avis" hidden></div>
 <form id="f" class="card" novalidate>
 <div id="r-dir" hidden><button type="button" class="soft" id="r-retour">‹ Retour à mes chiffres</button><h2 style="margin:16px 0 6px">Modifier ou compléter le récap</h2><p class="note" style="margin:0 0 14px">Ajoute ou corrige les paiements, les inscriptions et les dépenses, puis touche « Enregistrer ».</p></div>
@@ -498,7 +500,8 @@ $('f').addEventListener('submit',async e=>{
   $('r-save').disabled=true;msg('r-msg','Envoi…');
   const montant=eur(tot(r)-r.remb-r.dep)+(r.remb||r.dep?' net':'');
   const envoi=C.jours.doc(ag+'_'+d).set(r);C.envois.doc(ag+'_'+d).set(role==='patronne'?{agence:ag,date:d,modifDir:firebase.firestore.FieldValue.serverTimestamp()}:{agence:ag,date:d}).catch(()=>{});
-  const fini=()=>{msg('r-msg',role==='patronne'?'Enregistré ('+montant+'). Les totaux sont mis à jour.':'Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
+  if(role==='secretaire')try{const{maj,...copie}=r;localStorage.setItem('recap-'+ag+'_'+d,JSON.stringify(copie))}catch(err){}
+  const fini=()=>{if(role==='secretaire'){$('r-ok').hidden=false;$('r-ok').textContent='✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.'}msg('r-msg',role==='patronne'?'Enregistré ('+montant+'). Les totaux sont mis à jour.':'Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
   const refuse=()=>msg('r-msg','Envoi refusé. Le récap ne peut être envoyé que le jour même ; sinon, demande à ta responsable de vérifier ton accès.','err');
   // Sans réseau (ou réseau très lent), l'envoi reste en attente sur le téléphone et part tout seul plus tard.
   const attente=new Promise(ok=>setTimeout(()=>ok('attente'),navigator.onLine?8000:300));
@@ -650,6 +653,14 @@ async function avisModifs(){
 }
 $('r-avis').addEventListener('click',e=>{const b=e.target.closest('[data-vu]');if(!b)return;try{localStorage.setItem(b.dataset.vu,'1')}catch(err){}b.closest('.avis').remove();if(!$('r-avis').children.length)$('r-avis').hidden=true});
 
+
+// En rouvrant l'appli : dire à la secrétaire que son récap du jour est bien arrivé, et le réafficher (copie gardée sur son téléphone).
+async function dejaEnvoye(){const ag=maFiche.agence,d=today();let copie=null;try{copie=JSON.parse(localStorage.getItem('recap-'+ag+'_'+d)||'null')}catch(e){}
+  let arrive=false;try{arrive=(await C.envois.doc(ag+'_'+d).get()).exists}catch(e){}
+  if(copie)remplir(copie);
+  if(arrive){$('r-ok').hidden=false;$('r-ok').textContent=copie?'✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.':'✓ Ton récap d\'aujourd\'hui est bien envoyé. (Si tu le renvoies, il remplacera le premier : remplis bien tout.)';msg('r-msg','')}
+}
+
 // ---------- secrétaire ----------
 async function demarrerSecretaire(){
   let nom=maFiche.agence;
@@ -659,7 +670,7 @@ async function demarrerSecretaire(){
   $('r-date').value=today();$('r-date').disabled=true;$('r-jour-note').hidden=false;
   if(maFiche.nom&&!$('r-par').value)$('r-par').value=maFiche.nom;
   renderHeuresForm({});
-  avisModifs();
+  avisModifs();dejaEnvoye();
   route();
 }
 
