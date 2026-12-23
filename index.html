@@ -213,6 +213,15 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
 #tirer{position:fixed;left:50%;top:0;transform:translate(-50%,-60px);opacity:0;visibility:hidden;z-index:20;padding:10px 18px;border-radius:99px;background:var(--dark);color:var(--darkink);font-size:14px;font-weight:500;box-shadow:0 6px 20px rgb(0 0 0/.15);transition:transform .2s;pointer-events:none}
 #tirer.vu{opacity:1;visibility:visible}#tirer span{display:inline-block;transition:transform .2s}#tirer.pret span{transform:rotate(180deg)}
+#bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#bravo.on{opacity:1;visibility:visible}
+#bravo .rond{width:132px;height:132px;border-radius:50%;background:var(--ok);display:grid;place-content:center;transform:scale(.4);transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+#bravo.on .rond{transform:scale(1)}
+#bravo svg{width:84px;height:84px;fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+#bravo circle{stroke:rgb(255 255 255/.35);stroke-width:2}
+#bravo path{stroke-dasharray:40;stroke-dashoffset:40}#bravo.on path{transition:stroke-dashoffset .45s .25s ease-out;stroke-dashoffset:0}
+#bravo p{margin:18px 0 0;font:400 28px/1.1 "DM Serif Display",serif;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){#bravo .rond,#bravo path{transition:none!important}}
 #r-ok{margin-bottom:12px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--ok) 16%,var(--card));border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);font-size:15px;font-weight:500}
 #r-avis .avis{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--vir) 14%,var(--card));border:1px solid color-mix(in srgb,var(--vir) 35%,transparent);font-size:15px}
 #r-avis .avis button{min-height:40px;padding:6px 14px;white-space:nowrap}
@@ -256,6 +265,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 
 <!-- SAISIE -->
 <section id="v-saisie" hidden>
+<div id="bravo" aria-hidden="true"><div class="rond"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div><p>Récap envoyé !</p></div>
 <div id="r-ok" hidden></div>
 <div id="r-avis" hidden></div>
 <form id="f" class="card" novalidate>
@@ -505,7 +515,7 @@ $('f').addEventListener('submit',async e=>{
   const montant=eur(tot(r)-r.remb-r.dep)+(r.remb||r.dep?' net':'');
   const envoi=C.jours.doc(ag+'_'+d).set(r);C.envois.doc(ag+'_'+d).set(role==='patronne'?{agence:ag,date:d,modifDir:firebase.firestore.FieldValue.serverTimestamp()}:{agence:ag,date:d}).catch(()=>{});
   if(role==='secretaire')try{const{maj,...copie}=r;localStorage.setItem('recap-'+ag+'_'+d,JSON.stringify(copie))}catch(err){}
-  const fini=()=>{if(role==='secretaire'){$('r-ok').hidden=false;$('r-ok').textContent='✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.'}msg('r-msg',role==='patronne'?'Enregistré ('+montant+'). Les totaux sont mis à jour.':'Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
+  const fini=()=>{if(role==='secretaire'){bravo();$('r-ok').hidden=false;$('r-ok').textContent='✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.'}msg('r-msg',role==='patronne'?'Enregistré ('+montant+'). Les totaux sont mis à jour.':'Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
   const refuse=()=>msg('r-msg','Envoi refusé. Le récap ne peut être envoyé que le jour même ; sinon, demande à ta responsable de vérifier ton accès.','err');
   // Sans réseau (ou réseau très lent), l'envoi reste en attente sur le téléphone et part tout seul plus tard.
   const attente=new Promise(ok=>setTimeout(()=>ok('attente'),navigator.onLine?8000:300));
@@ -667,6 +677,9 @@ async function dejaEnvoye(){const ag=maFiche.agence,d=today();let copie=null;try
   if(arrive){$('r-ok').hidden=false;$('r-ok').textContent=copie?'✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.':'✓ Ton récap d\'aujourd\'hui est bien envoyé. (Si tu le renvoies, il remplacera le premier : remplis bien tout.)';msg('r-msg','')}
 }
 
+// Grande coche verte quand la secrétaire envoie son récap.
+function bravo(){const b=$('bravo');b.classList.remove('on');void b.offsetWidth;b.classList.add('on');try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}clearTimeout(bravo.t);bravo.t=setTimeout(()=>b.classList.remove('on'),1700)}
+$('bravo').addEventListener('click',()=>$('bravo').classList.remove('on'));
 // ---------- secrétaire ----------
 async function demarrerSecretaire(){
   let nom=maFiche.agence;
