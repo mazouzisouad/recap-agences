@@ -661,6 +661,8 @@ $('r-avis').addEventListener('click',e=>{const b=e.target.closest('[data-vu]');i
 // En rouvrant l'appli : dire à la secrétaire que son récap du jour est bien arrivé, et le réafficher (copie gardée sur son téléphone).
 async function dejaEnvoye(){const ag=maFiche.agence,d=today();let copie=null;try{copie=JSON.parse(localStorage.getItem('recap-'+ag+'_'+d)||'null')}catch(e){}
   let arrive=false;try{arrive=(await C.envois.doc(ag+'_'+d).get()).exists}catch(e){}
+  // Le récap du jour de son agence, relu depuis le serveur (n'importe quel téléphone) ; sinon la copie du téléphone.
+  if(arrive)try{const x=await C.jours.doc(ag+'_'+d).get();if(x.exists)copie=x.data()}catch(e){}
   if(copie)remplir(copie);
   if(arrive){$('r-ok').hidden=false;$('r-ok').textContent=copie?'✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.':'✓ Ton récap d\'aujourd\'hui est bien envoyé. (Si tu le renvoies, il remplacera le premier : remplis bien tout.)';msg('r-msg','')}
 }

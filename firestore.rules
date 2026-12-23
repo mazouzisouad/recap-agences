@@ -58,6 +58,8 @@ service cloud.firestore {
     }
     match /recap_jours/{id} {
       allow read, write: if proprietaire();
+      // La secrétaire peut relire SON récap du jour (pour le corriger), rien d'autre.
+      allow get: if secretaireRecap() && resource.data.agence == agenceRecap() && duJour(resource.data.date);
       allow create, update: if secretaireRecap()
         && request.resource.data.keys().hasOnly(['agence', 'date', 'mois', 'inscriptions', 'especes', 'cheques', 'cb', 'virements', 'cpf', 'insc_b', 'insc_a2', 'insc_bsr', 'sorties', 'remb', 'dep', 'billets', 'heures', 'note', 'par', 'maj'])
         && request.resource.data.agence == agenceRecap()
