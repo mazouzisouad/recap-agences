@@ -358,7 +358,7 @@ const SORT_TYPES=[{k:'remb',l:'Remboursement élève'},{k:'carbu',l:'Carburant'}
 const SORT_MODES=[{k:'especes',l:'En espèces'},{k:'cheques',l:'Par chèque'},{k:'cb',l:'Par carte'},{k:'virements',l:'Par virement'}];
 const typeL=k=>(SORT_TYPES.find(t=>t.k===k)||{l:'Dépense'}).l,modeL=k=>(SORT_MODES.find(t=>t.k===k)||{l:''}).l;
 const totSorties=L=>{const o={remb:0,dep:0,esp:0};(L||[]).forEach(x=>{const m=+x.montant||0;if(x.type==='remb')o.remb+=m;else o.dep+=m;if(x.mode==='especes')o.esp+=m});return o};
-const listeTotaux=(S,lab,labNet)=>{const T=tot(S),remb=S.remb||0,dep=S.dep||0,cpfA=`<div class="tl cpfa" style="--c:var(--cpf)"><span>Total CPF (à part)</span><b>${eur(S.cpf||0)}</b></div>`;
+const listeTotaux=(S,lab,labNet)=>{const T=tot(S),remb=S.remb||0,dep=S.dep||0,cpfA=`<div class="tl cpfa" style="--c:var(--cpf)"><span>${/mois/.test(labNet||'')?'Total CPF du mois':'CPF de la journée'} <small style="font-weight:400;color:var(--mute)">(à part, encaissé plus tard)</small></span><b>${eur(S.cpf||0)}</b></div>`;
   let h=HORS_CPF().map(m=>`<div class="tl" style="--c:var(--${m.c})"><span>Total ${m.l.toLowerCase().replace('cpf','CPF')}</span><b>${eur(S[m.k]||0)}</b></div>`).join('');
   if(!remb&&!dep)return h+`<div class="tl all"><span>${lab}</span><b>${eur(T)}</b></div>`+cpfA;
   h+=`<div class="tl sub"><span>Total encaissé</span><b>${eur(T)}</b></div>`;
@@ -775,7 +775,7 @@ function camembert(items,T,fmt,titre,totTxt){
 }
 const court=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Math.round(n||0))+' €';
 const COUL_PERMIS={insc_b:'var(--vir)',insc_a2:'var(--chq)',insc_bsr:'var(--esp)'};
-function donut(S,T){return camembert(HORS_CPF().map(m=>({l:m.l,c:`var(--${m.c})`,v:S[m.k]||0})),T,court,'Encaissé (sans le CPF)',eur(T))+`<div class="tl cpfa" style="--c:var(--cpf)"><span>CPF à part</span><b>${eur(S.cpf||0)}</b></div>`}
+function donut(S,T){return camembert(HORS_CPF().map(m=>({l:m.l,c:`var(--${m.c})`,v:S[m.k]||0})),T,court,'Encaissé (sans le CPF)',eur(T))+`<div class="tl cpfa" style="--c:var(--cpf)"><span>Total CPF du mois <small style="font-weight:400;color:var(--mute)">(à part)</small></span><b>${eur(S.cpf||0)}</b></div>`}
 function camIns(S){const n=PERMIS.reduce((a,p)=>a+(S[p.k]||0),0);
   return camembert(PERMIS.map(p=>({l:p.k==='insc_bsr'?'AM (BSR)':p.c,c:COUL_PERMIS[p.k],v:S[p.k]||0})),n,v=>v+' élève'+(v>1?'s':''),'Inscriptions',n+' élève'+(n>1?'s':''))}
 function renderTableau(){
