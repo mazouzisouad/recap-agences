@@ -77,6 +77,10 @@ button:disabled{opacity:.5;cursor:default}
 .insc-ins .step input{color:var(--ins)}
 .jins span{background:color-mix(in srgb,var(--ins) 12%,transparent)!important;color:var(--ins)}.jins span b{color:var(--ins)}
 .hero .ins{background:var(--ins);border-color:var(--ins)!important}
+.insbloc{margin:0 0 16px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--ins) 10%,var(--card));border:1px solid color-mix(in srgb,var(--ins) 30%,transparent)}
+.insbloc .top{display:flex;justify-content:space-between;align-items:baseline}.insbloc .top span{font-weight:600;color:var(--ins)}.insbloc .top b{font:400 32px/1 "DM Serif Display",serif;color:var(--ins)}
+.insbloc .det{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.insbloc .det span{background:var(--card);border-radius:99px;padding:5px 12px;font-size:14px;color:var(--ins)}.insbloc .det b{font-weight:700}
+#t-jours th:nth-child(n+3):nth-child(-n+6),#t-jours td:nth-child(n+3):nth-child(-n+6){color:var(--ins);background:color-mix(in srgb,var(--ins) 6%,transparent)}
 .jins{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
 .jins span{background:var(--bg);border-radius:99px;padding:6px 12px;font-size:14px}.jins b{font-weight:600}
 .modif{width:100%;margin-top:14px}
@@ -794,6 +798,8 @@ function camembert(items,T,fmt,titre,totTxt){
 }
 const court=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Math.round(n||0))+' €';
 const COUL_PERMIS={insc_b:'#a84a2a',insc_a2:'#cf7346',insc_bsr:'#d89463'};
+// Bloc des inscriptions (couleur corail), au-dessus des totaux d'argent.
+const blocIns=(S,t)=>`<div class="insbloc"><div class="top"><span>${t}</span><b>${S.inscriptions||0}</b></div><div class="det">${PERMIS.map(p=>`<span>${p.k==='insc_bsr'?'AM (BSR)':p.c} <b>${S[p.k]||0}</b></span>`).join('')}</div></div>`;
 function donut(S,T){return camembert(HORS_CPF().map(m=>({l:m.l,c:`var(--${m.c})`,v:S[m.k]||0})),T,court,'Encaissé (sans le CPF)',eur(T))+`<div class="tl cpfa" style="--c:var(--cpf)"><span>Total CPF du mois <small style="font-weight:400;color:var(--mute)">(à part)</small></span><b>${eur(S.cpf||0)}</b></div>`}
 function camIns(S){const n=PERMIS.reduce((a,p)=>a+(S[p.k]||0),0);
   return camembert(PERMIS.map(p=>({l:p.k==='insc_bsr'?'AM (BSR)':p.c,c:COUL_PERMIS[p.k],v:S[p.k]||0})),n,v=>v+' élève'+(v>1?'s':''),'Inscriptions',n+' élève'+(n>1?'s':''))}
@@ -804,7 +810,7 @@ function renderTableau(){
   const rs=filtres(),S=somme(rs),T=tot(S);
   $('t-hero').innerHTML=`<div><small class="agt">${esc(nomAg($('t-agence').value))}</small><small>Encaissé ce mois-ci (sans le CPF)</small><b>${eur(T)}</b>${S.cpf?`<small class="net">CPF à part : <strong>${eur(S.cpf)}</strong></small>`:''}${S.remb||S.dep?`<small class="net">Net après remboursements et dépenses : <strong>${eur(T-S.remb-S.dep)}</strong></small>`:''}</div><div class="ins"><b>${S.inscriptions}</b><small>inscription${S.inscriptions>1?'s':''}</small><small class="det">${detIns(S)}</small></div>${comparaison(S,T)}`;
   $('t-tot-ag').textContent='· '+nomAg($('t-agence').value);
-  $('t-totaux').innerHTML=listeTotaux(S,'Total de tout','Net du mois')+(Object.keys(S.parType).length?`<div class="totx-h" style="margin-top:16px">Détail des sorties</div>${SORT_TYPES.filter(t=>S.parType[t.k]).map(t=>`<div class="tl moins"><span>${t.l}</span><b>− ${eur(S.parType[t.k])}</b></div>`).join('')}`:'');
+  $('t-totaux').innerHTML=blocIns(S,'Inscriptions du mois')+listeTotaux(S,'Total de tout','Net du mois')+(Object.keys(S.parType).length?`<div class="totx-h" style="margin-top:16px">Détail des sorties</div>${SORT_TYPES.filter(t=>S.parType[t.k]).map(t=>`<div class="tl moins"><span>${t.l}</span><b>− ${eur(S.parType[t.k])}</b></div>`).join('')}`:'');
   $('t-tiles').innerHTML=donut(S,T);
   $('t-cam-ins').innerHTML=camIns(S);
   const tri=[...rs].sort((a,b)=>b.date.localeCompare(a.date)||nomAg(a.agence).localeCompare(nomAg(b.agence)));
