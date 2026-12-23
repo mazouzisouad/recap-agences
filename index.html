@@ -139,7 +139,8 @@ button:disabled{opacity:.5;cursor:default}
 .tl.all{border-bottom:0;padding-top:12px;margin-top:4px;border-top:2px solid var(--ink)}
 .tl.all span{font-weight:600;font-size:17px}.tl.all span::before{display:none}
 .tl.all b{font:400 30px/1 "DM Serif Display",serif}
-.tl.cpfl2 b{color:var(--cpf)}.tl.cpfl2 small{color:var(--mute);font-size:12px}
+.tl.cpfl2{margin-top:10px}.tl.cpfl2 b{color:var(--cpf)}
+.tl.avec{border-bottom:0;border-top:1px solid var(--line);padding-top:10px}.tl.avec span{font-weight:600}.tl.avec span::before{display:none}.tl.avec b{font:400 22px/1 "DM Serif Display",serif}.tl.cpfl2 small{color:var(--mute);font-size:12px}
 .tl.cpfa{margin-top:16px;padding:12px 14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--cpf) 12%,transparent)}.tl.cpfa span{font-weight:600}.tl.cpfa b{color:var(--cpf);font:400 22px/1 "DM Serif Display",serif}
 .tl.neg b{color:var(--err)}
 summary{cursor:pointer;font-weight:500;color:var(--mute);padding:12px 4px;list-style:none;min-height:44px}
@@ -362,16 +363,16 @@ const SORT_TYPES=[{k:'remb',l:'Remboursement élève'},{k:'carbu',l:'Carburant'}
 const SORT_MODES=[{k:'especes',l:'En espèces'},{k:'cheques',l:'Par chèque'},{k:'cb',l:'Par carte'},{k:'virements',l:'Par virement'}];
 const typeL=k=>(SORT_TYPES.find(t=>t.k===k)||{l:'Dépense'}).l,modeL=k=>(SORT_MODES.find(t=>t.k===k)||{l:''}).l;
 const totSorties=L=>{const o={remb:0,dep:0,esp:0};(L||[]).forEach(x=>{const m=+x.montant||0;if(x.type==='remb')o.remb+=m;else o.dep+=m;if(x.mode==='especes')o.esp+=m});return o};
-const listeTotaux=(S,lab,labNet)=>{const T=tot(S),remb=S.remb||0,dep=S.dep||0,duMois=/mois/.test(labNet||'');
-  // Ligne CPF visible avec les autres, mais jamais comptée dans le total (le CPF est encaissé plus tard).
-  let h=HORS_CPF().map(m=>`<div class="tl" style="--c:var(--${m.c})"><span>Total ${m.l.toLowerCase()}</span><b>${eur(S[m.k]||0)}</b></div>`).join('')
-    +`<div class="tl cpfl2" style="--c:var(--cpf)"><span>Total CPF <small>(pas compté dans le total)</small></span><b>${eur(S.cpf||0)}</b></div>`;
-  const cpfA=duMois?`<div class="tl cpfa" style="--c:var(--cpf)"><span>Total CPF du mois <small style="font-weight:400;color:var(--mute)">(à part, encaissé plus tard)</small></span><b>${eur(S.cpf||0)}</b></div>`:'';
-  if(!remb&&!dep)return h+`<div class="tl all"><span>${lab} <small style="font-weight:400;color:var(--mute);font-size:13px">(sans le CPF)</small></span><b>${eur(T)}</b></div>`;
+const listeTotaux=(S,lab,labNet)=>{const T=tot(S),remb=S.remb||0,dep=S.dep||0,cpf=S.cpf||0;
+  // Le total principal est sans le CPF (encaissé plus tard) ; en dessous : le CPF, puis le total avec le CPF.
+  let h=HORS_CPF().map(m=>`<div class="tl" style="--c:var(--${m.c})"><span>Total ${m.l.toLowerCase()}</span><b>${eur(S[m.k]||0)}</b></div>`).join('');
+  const avec=(t,base)=>`<div class="tl cpfl2" style="--c:var(--cpf)"><span>Total CPF <small>(encaissé plus tard)</small></span><b>${eur(cpf)}</b></div><div class="tl avec"><span>${t}</span><b>${eur(base+cpf)}</b></div>`;
+  if(!remb&&!dep)return h+`<div class="tl all"><span>${lab} <small style="font-weight:400;color:var(--mute);font-size:13px">(sans le CPF)</small></span><b>${eur(T)}</b></div>`+avec('Total avec le CPF',T);
   h+=`<div class="tl sub"><span>Total encaissé (sans le CPF)</span><b>${eur(T)}</b></div>`;
   if(remb)h+=`<div class="tl moins"><span>Remboursements</span><b>− ${eur(remb)}</b></div>`;
   if(dep)h+=`<div class="tl moins"><span>Dépenses</span><b>− ${eur(dep)}</b></div>`;
-  h+=`<div class="tl all"><span>${labNet||'Net'}</span><b>${eur(T-remb-dep)}</b></div>`;
+  h+=`<div class="tl all"><span>${labNet||'Net'} <small style="font-weight:400;color:var(--mute);font-size:13px">(sans le CPF)</small></span><b>${eur(T-remb-dep)}</b></div>`;
+  h+=avec((labNet||'Net')+' avec le CPF',T-remb-dep);
   if(S.sortEsp)h+=`<div class="tl caisse"><span>Espèces restant en caisse</span><b>${eur((S.especes||0)-S.sortEsp)}</b></div>`;
   return h};
 const listeSorties=L=>(L&&L.length)?`<ul class="solist">${L.map(x=>`<li>${esc(typeL(x.type))} · ${esc(modeL(x.mode))} : <b>− ${eur(+x.montant||0)}</b>${x.motif?`<small class="com">💬 ${esc(x.motif)}</small>`:''}</li>`).join('')}</ul>`:'';
