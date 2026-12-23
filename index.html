@@ -77,8 +77,12 @@ button:disabled{opacity:.5;cursor:default}
 .insc-ins .step input{color:var(--ins)}
 .jins span{background:color-mix(in srgb,var(--ins) 12%,transparent)!important;color:var(--ins)}.jins span b{color:var(--ins)}
 .hero .ins{background:var(--ins);border-color:var(--ins)!important}
-.insbloc{margin:0 0 16px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--ins) 10%,var(--card));border:1px solid color-mix(in srgb,var(--ins) 30%,transparent)}
-.insbloc .top{display:flex;justify-content:space-between;align-items:baseline}.insbloc .top span{font-weight:600;color:var(--ins)}.insbloc .top b{font:400 32px/1 "DM Serif Display",serif;color:var(--ins)}
+.insbloc{margin:0 0 16px}
+.insbloc .top{display:flex;justify-content:space-between;align-items:baseline}.insbloc .top span{font-weight:600;color:var(--ins)}.insbloc .top b{font:400 40px/1 "DM Serif Display",serif;color:var(--ins)}
+.insbloc .cases{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.insbloc .case{border-radius:18px;padding:14px 6px 12px;text-align:center;color:#fff}.insbloc .case.zero{opacity:.45}
+.insbloc .case svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.insbloc .case b{display:block;font:400 38px/1 "DM Serif Display",serif;margin:4px 0 2px}.insbloc .case small{font-size:13px;font-weight:600}
 .insbloc .det{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.insbloc .det span{background:var(--card);border-radius:99px;padding:5px 12px;font-size:14px;color:var(--ins)}.insbloc .det b{font-weight:700}
 #t-jours th:nth-child(n+3):nth-child(-n+6),#t-jours td:nth-child(n+3):nth-child(-n+6){color:var(--ins);background:color-mix(in srgb,var(--ins) 6%,transparent)}
 .jins{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
@@ -810,7 +814,8 @@ function camembert(items,T,fmt,titre,totTxt){
 const court=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Math.round(n||0))+' €';
 const COUL_PERMIS={insc_b:'#a84a2a',insc_a2:'#cf7346',insc_bsr:'#d89463'};
 // Bloc des inscriptions (couleur corail), au-dessus des totaux d'argent.
-const blocIns=(S,t)=>`<div class="insbloc"><div class="top"><span>${t}</span><b>${S.inscriptions||0}</b></div><div class="det">${PERMIS.map(p=>`<span>${p.k==='insc_bsr'?'AM (BSR)':p.c} <b>${S[p.k]||0}</b></span>`).join('')}</div></div>`;
+const ICO_P={insc_b:'<path d="M5 16h14M4 16l1.5-5a2 2 0 0 1 2-1.5h9a2 2 0 0 1 2 1.5L20 16v3h-2v-1.5H6V19H4z"/><circle cx="7.5" cy="13.5" r=".8"/><circle cx="16.5" cy="13.5" r=".8"/>',insc_a2:'<circle cx="5.5" cy="16" r="3"/><circle cx="18.5" cy="16" r="3"/><path d="M5.5 16l4-6h5l4 6M12 10l-1.5-3H8M14.5 10l2-3h2"/>',insc_bsr:'<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M6 17h9l3-8h2M15 17l-2-6H8M17 9V6"/>'};
+const blocIns=(S,t)=>`<div class="insbloc"><div class="top"><span>${t}</span><b>${S.inscriptions||0}</b></div><div class="cases">${PERMIS.map(p=>`<div class="case${S[p.k]?'':' zero'}" style="background:${COUL_PERMIS[p.k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO_P[p.k]}</svg><b>${S[p.k]||0}</b><small>${p.k==='insc_bsr'?'AM (BSR)':p.l}</small></div>`).join('')}</div></div>`;
 function donut(S,T){return camembert(HORS_CPF().map(m=>({l:m.l,c:`var(--${m.c})`,v:S[m.k]||0})),T,court,'Encaissé (sans le CPF)',eur(T))+`<div class="tl cpfa" style="--c:var(--cpf)"><span>Total CPF du mois <small style="font-weight:400;color:var(--mute)">(à part)</small></span><b>${eur(S.cpf||0)}</b></div>`}
 function camIns(S){const n=PERMIS.reduce((a,p)=>a+(S[p.k]||0),0);
   return camembert(PERMIS.map(p=>({l:p.k==='insc_bsr'?'AM (BSR)':p.c,c:COUL_PERMIS[p.k],v:S[p.k]||0})),n,v=>v+' élève'+(v>1?'s':''),'Inscriptions',n+' élève'+(n>1?'s':''))}
