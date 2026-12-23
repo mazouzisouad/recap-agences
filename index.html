@@ -69,6 +69,14 @@ button:disabled{opacity:.5;cursor:default}
 .jag{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .jag .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .jag .top b{font:400 21px/1.2 "DM Serif Display",serif;color:var(--ag,var(--ink))}.jag .top span{color:var(--mute);font-size:14px}
+:root{--ins:light-dark(#c0663f,#e89b78)}
+/* Inscriptions : leur propre couleur (corail), pour ne pas les confondre avec l'argent */
+.insc-ins{background:color-mix(in srgb,var(--ins) 7%,var(--card));border-color:color-mix(in srgb,var(--ins) 35%,transparent)}
+.insc-ins .insc-h span{color:var(--ins);font-weight:600}.insc-ins .insc-h b{color:var(--ins);font-size:28px}
+.insc-ins .step button[data-d="1"]{background:var(--ins);color:#fff;border-color:var(--ins)}
+.insc-ins .step input{color:var(--ins)}
+.jins span{background:color-mix(in srgb,var(--ins) 12%,transparent)!important;color:var(--ins)}.jins span b{color:var(--ins)}
+.hero .ins{background:var(--ins);border-color:var(--ins)!important}
 .jins{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
 .jins span{background:var(--bg);border-radius:99px;padding:6px 12px;font-size:14px}.jins b{font-weight:600}
 .modif{width:100%;margin-top:14px}
@@ -246,7 +254,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 <div><label for="r-agence">Agence</label><select id="r-agence"></select></div>
 <div><label for="r-date">Jour</label><input id="r-date" type="date"></div>
 </div>
-<div class="insc"><div class="insc-h"><span>Inscriptions</span><b id="r-inscr-tot">0</b></div><div id="r-insc"></div></div>
+<div class="insc insc-ins"><div class="insc-h"><span>Inscriptions</span><b id="r-inscr-tot">0</b></div><div id="r-insc"></div></div>
 <div class="insc" id="r-heures-box" hidden><div class="insc-h"><span>Heures des moniteurs</span><b id="r-heures-tot">0 h</b></div><div id="r-heures"></div></div>
 <div class="tiles" id="r-tiles"></div>
 <div class="sorties"><div class="totx-h">Remboursements et dépenses</div><div id="r-sorties"></div><button type="button" class="soft ajout" id="r-sort-add">+ Ajouter un remboursement ou une dépense</button></div>
@@ -785,7 +793,7 @@ function camembert(items,T,fmt,titre,totTxt){
   return`<div class="pie-tot"><small>${titre}</small><b>${totTxt}</b></div>`+(parts.length?`<div class="pie plein"><svg viewBox="0 0 100 100" aria-hidden="true">${segs}</svg>${labs}</div>${zero.length?`<p class="pie-vide">Rien en ${zero.join(', ')}</p>`:''}`:`<p class="pie-vide" style="margin-top:14px">Rien pour l'instant.</p>`);
 }
 const court=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Math.round(n||0))+' €';
-const COUL_PERMIS={insc_b:'var(--vir)',insc_a2:'var(--chq)',insc_bsr:'var(--esp)'};
+const COUL_PERMIS={insc_b:'#a84a2a',insc_a2:'#cf7346',insc_bsr:'#d89463'};
 function donut(S,T){return camembert(HORS_CPF().map(m=>({l:m.l,c:`var(--${m.c})`,v:S[m.k]||0})),T,court,'Encaissé (sans le CPF)',eur(T))+`<div class="tl cpfa" style="--c:var(--cpf)"><span>Total CPF du mois <small style="font-weight:400;color:var(--mute)">(à part)</small></span><b>${eur(S.cpf||0)}</b></div>`}
 function camIns(S){const n=PERMIS.reduce((a,p)=>a+(S[p.k]||0),0);
   return camembert(PERMIS.map(p=>({l:p.k==='insc_bsr'?'AM (BSR)':p.c,c:COUL_PERMIS[p.k],v:S[p.k]||0})),n,v=>v+' élève'+(v>1?'s':''),'Inscriptions',n+' élève'+(n>1?'s':''))}
