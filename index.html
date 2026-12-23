@@ -50,6 +50,9 @@ button:disabled{opacity:.5;cursor:default}
 .step>span:first-child{font-weight:500}
 .step .ctl{display:flex;align-items:center;gap:8px}
 .step button{width:46px;min-height:46px;padding:0;font-size:22px;line-height:1}
+.step .demi{width:40px;min-height:40px;font-size:17px;font-weight:600}
+#r-heures .step .ctl{gap:6px}
+#r-heures .step input{width:66px;font-size:22px}
 .step input{width:70px;text-align:center;font:24px/1 "DM Serif Display",serif;border:0;background:transparent;padding:0}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
 .tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}
@@ -136,6 +139,7 @@ button:disabled{opacity:.5;cursor:default}
 .tl.all{border-bottom:0;padding-top:12px;margin-top:4px;border-top:2px solid var(--ink)}
 .tl.all span{font-weight:600;font-size:17px}.tl.all span::before{display:none}
 .tl.all b{font:400 30px/1 "DM Serif Display",serif}
+.tl.cpfl2 b{color:var(--cpf)}.tl.cpfl2 small{color:var(--mute);font-size:12px}
 .tl.cpfa{margin-top:16px;padding:12px 14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--cpf) 12%,transparent)}.tl.cpfa span{font-weight:600}.tl.cpfa b{color:var(--cpf);font:400 22px/1 "DM Serif Display",serif}
 .tl.neg b{color:var(--err)}
 summary{cursor:pointer;font-weight:500;color:var(--mute);padding:12px 4px;list-style:none;min-height:44px}
@@ -358,15 +362,18 @@ const SORT_TYPES=[{k:'remb',l:'Remboursement élève'},{k:'carbu',l:'Carburant'}
 const SORT_MODES=[{k:'especes',l:'En espèces'},{k:'cheques',l:'Par chèque'},{k:'cb',l:'Par carte'},{k:'virements',l:'Par virement'}];
 const typeL=k=>(SORT_TYPES.find(t=>t.k===k)||{l:'Dépense'}).l,modeL=k=>(SORT_MODES.find(t=>t.k===k)||{l:''}).l;
 const totSorties=L=>{const o={remb:0,dep:0,esp:0};(L||[]).forEach(x=>{const m=+x.montant||0;if(x.type==='remb')o.remb+=m;else o.dep+=m;if(x.mode==='especes')o.esp+=m});return o};
-const listeTotaux=(S,lab,labNet)=>{const T=tot(S),remb=S.remb||0,dep=S.dep||0,cpfA=`<div class="tl cpfa" style="--c:var(--cpf)"><span>${/mois/.test(labNet||'')?'Total CPF du mois':'CPF de la journée'} <small style="font-weight:400;color:var(--mute)">(à part, encaissé plus tard)</small></span><b>${eur(S.cpf||0)}</b></div>`;
-  let h=HORS_CPF().map(m=>`<div class="tl" style="--c:var(--${m.c})"><span>Total ${m.l.toLowerCase().replace('cpf','CPF')}</span><b>${eur(S[m.k]||0)}</b></div>`).join('');
-  if(!remb&&!dep)return h+`<div class="tl all"><span>${lab}</span><b>${eur(T)}</b></div>`+cpfA;
-  h+=`<div class="tl sub"><span>Total encaissé</span><b>${eur(T)}</b></div>`;
+const listeTotaux=(S,lab,labNet)=>{const T=tot(S),remb=S.remb||0,dep=S.dep||0,duMois=/mois/.test(labNet||'');
+  // Ligne CPF visible avec les autres, mais jamais comptée dans le total (le CPF est encaissé plus tard).
+  let h=HORS_CPF().map(m=>`<div class="tl" style="--c:var(--${m.c})"><span>Total ${m.l.toLowerCase()}</span><b>${eur(S[m.k]||0)}</b></div>`).join('')
+    +`<div class="tl cpfl2" style="--c:var(--cpf)"><span>Total CPF <small>(pas compté dans le total)</small></span><b>${eur(S.cpf||0)}</b></div>`;
+  const cpfA=duMois?`<div class="tl cpfa" style="--c:var(--cpf)"><span>Total CPF du mois <small style="font-weight:400;color:var(--mute)">(à part, encaissé plus tard)</small></span><b>${eur(S.cpf||0)}</b></div>`:'';
+  if(!remb&&!dep)return h+`<div class="tl all"><span>${lab} <small style="font-weight:400;color:var(--mute);font-size:13px">(sans le CPF)</small></span><b>${eur(T)}</b></div>`;
+  h+=`<div class="tl sub"><span>Total encaissé (sans le CPF)</span><b>${eur(T)}</b></div>`;
   if(remb)h+=`<div class="tl moins"><span>Remboursements</span><b>− ${eur(remb)}</b></div>`;
   if(dep)h+=`<div class="tl moins"><span>Dépenses</span><b>− ${eur(dep)}</b></div>`;
   h+=`<div class="tl all"><span>${labNet||'Net'}</span><b>${eur(T-remb-dep)}</b></div>`;
   if(S.sortEsp)h+=`<div class="tl caisse"><span>Espèces restant en caisse</span><b>${eur((S.especes||0)-S.sortEsp)}</b></div>`;
-  return h+cpfA};
+  return h};
 const listeSorties=L=>(L&&L.length)?`<ul class="solist">${L.map(x=>`<li>${esc(typeL(x.type))} · ${esc(modeL(x.mode))} : <b>− ${eur(+x.montant||0)}</b>${x.motif?`<small class="com">💬 ${esc(x.motif)}</small>`:''}</li>`).join('')}</ul>`:'';
 const ico=m=>`<span class="ic">${SV}${m.i}</svg></span>`;
 // Le CPF n'entre pas dans les totaux : il a son total à part.
@@ -508,7 +515,9 @@ const majReseau=()=>{$('horsligne').hidden=navigator.onLine};addEventListener('o
 
 // ---------- moniteurs ----------
 const fmtH=h=>{h=Math.round((h||0)*4)/4;const H=Math.floor(h),m=Math.round((h-H)*60);return H+' h'+(m?' '+pad(m):'')};
-const lireH=v=>{const n=parseFloat(String(v).replace(',','.').replace(/h.*$/i,''));return isFinite(n)&&n>0?Math.min(24,Math.round(n*4)/4):0};
+const lireH=v=>{const t=String(v).trim().toLowerCase().replace(',','.');let n;const m=t.match(/^(\d+)\s*h\s*(\d{1,2})?/);
+  n=m?(+m[1])+(m[2]?(+m[2])/60:0):parseFloat(t);return isFinite(n)&&n>0?Math.min(24,Math.round(n*4)/4):0};
+const fmtIn=h=>{h=Math.round((h||0)*4)/4;const H=Math.floor(h),mn=Math.round((h-H)*60);return mn?H+'h'+pad(mn):String(H)};
 let agSec=null;
 const ficheAg=id=>role==='secretaire'?(agSec&&agSec.id===id?agSec:null):agences.find(a=>a.id===id);
 const monsDe=id=>(ficheAg(id)?.moniteurs)||[];
@@ -517,15 +526,16 @@ function renderHeuresForm(vals){
   if(vals===undefined)vals=lireHeures();
   const liste=all.filter(m=>m.actif!==false||vals[m.id]>0);
   $('r-heures-box').hidden=!liste.length;
-  $('r-heures').innerHTML=liste.map(m=>`<div class="step"><span>${esc(m.nom)}</span><span class="ctl"><button type="button" class="soft" data-h="${esc(m.id)}" data-d="-1" aria-label="Une heure de moins pour ${esc(m.nom)}">−</button><input id="h-${esc(m.id)}" data-mon="${esc(m.id)}" type="text" inputmode="decimal" value="${vals[m.id]?String(vals[m.id]).replace('.',','):'0'}" aria-label="Heures de ${esc(m.nom)}"><button type="button" class="soft" data-h="${esc(m.id)}" data-d="1" aria-label="Une heure de plus pour ${esc(m.nom)}">+</button></span></div>`).join('');
+  $('r-heures').innerHTML=liste.map(m=>`<div class="step"><span>${esc(m.nom)}</span><span class="ctl"><button type="button" class="soft" data-h="${esc(m.id)}" data-d="-1" aria-label="Une heure de moins pour ${esc(m.nom)}">−</button><input id="h-${esc(m.id)}" data-mon="${esc(m.id)}" type="text" inputmode="decimal" value="${fmtIn(vals[m.id]||0)}" aria-label="Heures de ${esc(m.nom)}"><button type="button" class="soft demi" data-h="${esc(m.id)}" data-demi="1" aria-label="Ajouter ou enlever une demi-heure pour ${esc(m.nom)}">½</button><button type="button" class="soft" data-h="${esc(m.id)}" data-d="1" aria-label="Une heure de plus pour ${esc(m.nom)}">+</button></span></div>`).join('');
   majHeures();
 }
 const lireHeures=()=>{const o={};document.querySelectorAll('#r-heures input[data-mon]').forEach(i=>{const v=lireH(i.value);if(v)o[i.dataset.mon]=v});return o};
 const majHeures=()=>{$('r-heures-tot').textContent=fmtH(Object.values(lireHeures()).reduce((a,b)=>a+b,0))};
-$('r-heures').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b)return;const i=$('h-'+b.dataset.h);i.value=String(Math.max(0,Math.min(24,lireH(i.value)+ +b.dataset.d))).replace('.',',');majHeures()});
+$('r-heures').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b)return;const i=$('h-'+b.dataset.h),v=lireH(i.value);
+  const n=b.dataset.demi?(v%1>=0.5?v-0.5:v+0.5):v+ +b.dataset.d;i.value=fmtIn(Math.max(0,Math.min(24,n)));majHeures()});
 $('r-heures').addEventListener('input',majHeures);
 $('r-heures').addEventListener('focusin',e=>{if(e.target.matches('input')&&e.target.value==='0')e.target.value=''});
-$('r-heures').addEventListener('focusout',e=>{if(e.target.matches('input'))e.target.value=String(lireH(e.target.value)).replace('.',',')});
+$('r-heures').addEventListener('focusout',e=>{if(e.target.matches('input'))e.target.value=fmtIn(lireH(e.target.value))});
 $('r-agence').addEventListener('change',()=>renderHeuresForm({}));
 
 function renderMoniteurs(){
