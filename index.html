@@ -261,6 +261,22 @@ body:has(#v-login:not([hidden])) header{display:none}
 /* Chiffres : police moderne et droite (les titres gardent leur style) */
 .res-big b,.res-mini b,.hero b,.tl.all b,.tl.avec b,.tl.cpfa b,.bil-c b,.insbloc .case b,.insbloc .top b,.mon .top b,.pie-tot b,.hist .top b,.calc .esp b,.cpf-tot b,#r-inscr-tot,#r-heures-tot,.step input,.tile .v{font-family:Manrope,"DM Sans",system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .res-big b,.hero>div>b{font-size:40px!important}.res-mini b,.insbloc .case b{font-size:32px!important}.tl.all b{font-size:26px!important}.tl.avec b{font-size:20px!important}
+.reg-t{font-size:30px;margin:4px 4px 14px}
+details.sec{margin-bottom:14px;padding:0;overflow:hidden}
+details.sec>summary{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;list-style:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{display:none!important}details.sec>summary{color:var(--ink)}
+details.sec>summary::after{content:"⌄";margin-left:auto;color:var(--mute);font-size:20px;transition:transform .2s}
+details.sec[open]>summary::after{transform:rotate(180deg)}
+details.sec>summary b{font:400 22px "DM Serif Display",serif}details.sec>summary small{color:var(--mute);font-size:13px}
+details.sec .si{width:38px;height:38px;border-radius:12px;display:grid;place-content:center;background:color-mix(in srgb,var(--ag,#9c7464) 14%,transparent);color:var(--ag,#9c7464)}
+details.sec .si svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+details.sec>:not(summary){margin-left:18px;margin-right:18px}details.sec>:last-child{margin-bottom:16px}
+.pers{flex-wrap:wrap;cursor:pointer}.pers .av{width:36px;height:36px;border-radius:50%;display:grid;place-content:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.pers .n{flex:1}.pers .tag{font-size:12px;border-radius:99px;padding:4px 10px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);font-weight:600}
+.pers .act{display:none;width:100%;justify-content:flex-start;padding-top:10px}.pers.ouvert .act{display:flex}
+.ajout-acces{display:block;width:calc(100% - 36px);margin-top:10px;background:transparent;border:1.5px dashed var(--line);color:var(--ag,#9c7464);font-weight:600;min-height:48px}
+#sf{margin-top:12px}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -396,32 +412,31 @@ section.glisse{animation:glisse .32s ease-out}
 
 <!-- RÉGLAGES (patronne) -->
 <section id="v-reglages" hidden>
-<div class="card">
-<h2>Secrétaires</h2>
+<h2 class="reg-t">Réglages</h2>
+<details class="sec card" data-sec-id="equipe" open><summary><span class="si"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.2 3.2 0 0 1 0 6.3M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg></span><b>Équipe</b><small id="eq-nb"></small></summary>
 <div id="s-list"></div>
-<div id="d-box" hidden><h2 style="margin-top:22px">Direction</h2><div id="d-list"></div></div>
-</div>
-<form id="sf" class="card stackf" novalidate>
-<h2>Nouvel accès</h2>
+<div id="d-box" hidden><div id="d-list"></div></div>
+<button type="button" class="ajout-acces" id="sf-ouvre">+ Nouvel accès</button>
+<form id="sf" class="stackf" novalidate hidden>
 <div><label for="s-nom">Prénom</label><input id="s-nom" type="text"></div>
 <div><label for="s-mail">Identifiant (e-mail)</label><input id="s-mail" type="email" inputmode="email" autocomplete="off"></div>
 <div><label for="s-mdp">Mot de passe (6 caractères minimum)</label><input id="s-mdp" type="text" autocomplete="new-password"></div>
 <div><label for="s-ag">Agence (ou Direction)</label><select id="s-ag"></select></div>
 <button type="submit">Créer son accès</button>
-<p id="s-msg" class="msg" role="status"></p>
 <p class="note">Donne-lui ensuite l'adresse de cette page, son e-mail et son mot de passe. Une secrétaire ne voit que le formulaire de son agence. Avec « Direction », la personne voit et peut modifier tout, comme toi (paie des moniteurs comprise).</p>
 </form>
-<div class="card">
-<h2>Ton prénom</h2>
-<form id="pf" class="add" novalidate><input id="p-nom" type="text" maxlength="30" placeholder="Pour le mot d'accueil" aria-label="Ton prénom"><button type="submit">Enregistrer</button></form>
-<p id="p-msg" class="msg" role="status"></p>
-</div>
-<div class="card">
-<h2>Agences</h2>
+<p id="s-msg" class="msg" role="status"></p>
+</details>
+<details class="sec card" data-sec-id="agences"><summary><span class="si"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></span><b>Agences</b><small id="ag-nb"></small></summary>
 <div id="a-list"></div>
 <form id="af" class="add" style="margin-top:12px" novalidate><input id="a-nom" type="text" placeholder="Nom de l'agence" aria-label="Nom de la nouvelle agence"><button type="submit">Ajouter</button></form>
 <p id="a-msg" class="msg" role="status"></p>
-</div>
+</details>
+<details class="sec card" data-sec-id="compte"><summary><span class="si"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></span><b>Mon compte</b><small>Prénom</small></summary>
+<label for="p-nom">Ton prénom (pour le mot d'accueil)</label>
+<form id="pf" class="add" novalidate><input id="p-nom" type="text" maxlength="30" placeholder="Ton prénom" aria-label="Ton prénom"><button type="submit">Enregistrer</button></form>
+<p id="p-msg" class="msg" role="status"></p>
+</details>
 </section>
 </main>
 </div>
@@ -783,17 +798,26 @@ function renderAgences(){
   chargerExistant();renderSecr();renderJour();renderTableau();renderHeuresForm();
 }
 let direction=[];
-function renderDir(){$('d-box').hidden=!direction.length;
-  $('d-list').innerHTML=direction.map(d=>`<div class="ag"><span class="n">${esc(d.nom||d.mail)}<small>${esc(d.mail)}</small></span><span class="act"><button type="button" class="soft" data-mdp="${esc(d.mail)}">Nouveau mot de passe</button>${d.mail===moi?'':`<button type="button" class="soft" data-dret="${esc(d.mail)}">Retirer</button>`}</span></div>`).join('')}
+function renderDir(){majCompteurs();$('d-box').hidden=!direction.length;
+  $('d-list').innerHTML=direction.map(d=>`<div class="ag pers">${avatar(d.nom||d.mail,'#3a2e28')}<span class="n">${esc(d.nom||d.mail)}<small>${esc(d.mail)}</small></span><span class="tag" style="--c:#3a2e28">Direction</span><span class="act"><button type="button" class="soft" data-mdp="${esc(d.mail)}">Nouveau mot de passe</button>${d.mail===moi?'':`<button type="button" class="soft" data-dret="${esc(d.mail)}">Retirer</button>`}</span></div>`).join('')}
 $('d-list').addEventListener('click',async e=>{
   const m=e.target.closest('[data-mdp]');
   if(m){try{await auth.sendPasswordResetEmail(m.dataset.mdp);msg('s-msg','E-mail envoyé à '+m.dataset.mdp+' pour choisir un nouveau mot de passe (penser aux spams).','ok')}catch(err){msg('s-msg','Impossible d\'envoyer l\'e-mail.','err')}return}
   const b=e.target.closest('[data-dret]');if(!b||!confirmer(b,'Sûr ?'))return;
   try{await C.dir.doc(b.dataset.dret).delete();msg('s-msg','Accès direction retiré.','ok')}catch(err){msg('s-msg','Impossible de retirer cet accès.','err')}
 });
+
+// Réglages : initiales, sections qui s'ouvrent/se ferment (souvenues), boutons d'une personne au toucher.
+const avatar=(n,c)=>`<span class="av" style="background:${c}">${esc(String(n).replace(/@.*/,'').split(/[\s._-]+/).filter(Boolean).map(x=>x[0]).join('').slice(0,2).toUpperCase())}</span>`;
+document.querySelectorAll('details.sec').forEach(d=>{const k='sec-'+d.dataset.secId;try{const v=localStorage.getItem(k);if(v!==null)d.open=v==='1'}catch(e){}
+  d.addEventListener('toggle',()=>{try{localStorage.setItem(k,d.open?'1':'0')}catch(e){}})});
+['s-list','d-list'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.closest('.act'))return;const row=e.target.closest('.pers');if(row)row.classList.toggle('ouvert')}));
+$('sf-ouvre').addEventListener('click',()=>{const f=$('sf');f.hidden=!f.hidden;$('sf-ouvre').textContent=f.hidden?'+ Nouvel accès':'× Fermer';if(!f.hidden)$('s-nom').focus()});
+const majCompteurs=()=>{const n=secretaires.length+direction.length;$('eq-nb').textContent=n+' accès';$('ag-nb').textContent=agences.length+' agence'+(agences.length>1?'s':'')};
 function renderSecr(){
+  majCompteurs();
   if(document.activeElement?.dataset?.sec)return;
-  $('s-list').innerHTML=secretaires.map(s=>`<div class="ag"><span class="n">${esc(s.nom||s.mail)}<small>${esc(s.mail)}</small></span><span class="act"><select data-sec="${esc(s.mail)}" aria-label="Agence de ${esc(s.nom||s.mail)}">${agences.map(a=>`<option value="${esc(a.id)}"${a.id===s.agence?' selected':''}>${esc(a.nom)}</option>`).join('')}</select><button type="button" class="soft" data-mdp="${esc(s.mail)}">Nouveau mot de passe</button><button type="button" class="soft" data-retire="${esc(s.mail)}">Retirer</button></span></div>`).join('')||'<p class="empty">Aucune secrétaire pour l\'instant. Crée son accès juste en dessous.</p>';
+  $('s-list').innerHTML=secretaires.map(s=>`<div class="ag pers">${avatar(s.nom||s.mail,coulAg(s.agence))}<span class="n">${esc(s.nom||s.mail)}<small>${esc(s.mail)}</small></span><span class="tag" style="--c:${coulAg(s.agence)}">${esc(nomAg(s.agence))}</span><span class="act"><select data-sec="${esc(s.mail)}" aria-label="Agence de ${esc(s.nom||s.mail)}">${agences.map(a=>`<option value="${esc(a.id)}"${a.id===s.agence?' selected':''}>${esc(a.nom)}</option>`).join('')}</select><button type="button" class="soft" data-mdp="${esc(s.mail)}">Nouveau mot de passe</button><button type="button" class="soft" data-retire="${esc(s.mail)}">Retirer</button></span></div>`).join('')||'<p class="empty">Aucune secrétaire pour l\'instant. Crée son accès juste en dessous.</p>';
 }
 const confirmer=(b,txt)=>{if(b.dataset.sure==='1')return true;b.dataset.sure='1';const t=b.textContent;b.textContent=txt;setTimeout(()=>{b.dataset.sure='';b.textContent=t},4000);return false};
 $('s-list').addEventListener('change',async e=>{
