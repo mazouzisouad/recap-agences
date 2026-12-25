@@ -268,7 +268,11 @@ section.glisse{animation:glisse .32s ease-out}
 #r-avis .avis button{min-height:40px;padding:6px 14px;white-space:nowrap}
 #f.card{border-top:6px solid var(--ag,var(--line))}
 #horsligne{position:sticky;top:0;z-index:5;margin:10px auto 0;max-width:760px;padding:10px 16px;border-radius:14px;background:color-mix(in srgb,var(--wait) 18%,var(--card));color:var(--ink);font-size:14px;font-weight:500;text-align:center}
-#chargement{text-align:center;color:var(--mute);padding:40px 0}
+#chargement{padding:8px 0}
+.sk{border-radius:22px;background:linear-gradient(100deg,var(--line) 30%,color-mix(in srgb,var(--card) 70%,var(--line)) 50%,var(--line) 70%);background-size:300% 100%;animation:sh 1.3s linear infinite}
+.sk.l{height:14px;border-radius:8px;margin:8px 0}.sk-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -286,7 +290,7 @@ section.glisse{animation:glisse .32s ease-out}
 <div id="tirer" aria-hidden="true"><span>↓</span> Tire pour actualiser</div>
 <div id="horsligne" hidden>Pas de réseau : tu peux remplir ton récap, il partira tout seul dès que la connexion revient.</div>
 <main>
-<p id="chargement">Chargement…</p>
+<div id="chargement" role="status" aria-label="Chargement"><div class="card"><div class="sk l" style="width:60%;height:24px;margin:4px auto 14px"></div><div class="sk" style="height:44px;border-radius:99px"></div></div><div class="sk" style="height:130px;margin:14px 0 10px"></div><div class="sk-duo"><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div></div><div class="card" style="margin-top:12px"><div class="sk l" style="width:45%;height:22px"></div><div class="sk l"></div><div class="sk l" style="width:85%"></div><div class="sk l" style="width:70%"></div></div></div>
 
 <!-- CONNEXION -->
 <section id="v-login" hidden>
