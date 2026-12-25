@@ -177,6 +177,9 @@ button:disabled{opacity:.5;cursor:default}
 .tl.avec{border-bottom:0;border-top:1px solid var(--line);padding-top:10px}.tl.avec span{font-weight:600}.tl.avec span::before{display:none}.tl.avec b{font:400 22px/1 "DM Serif Display",serif}.tl.cpfl2 small{color:var(--mute);font-size:12px}
 .tl.cpfa{margin-top:16px;padding:12px 14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--cpf) 12%,transparent)}.tl.cpfa span{font-weight:600}.tl.cpfa b{color:var(--cpf);font:400 22px/1 "DM Serif Display",serif}
 .tl.neg b{color:var(--err)}
+.bil{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bil-c{background:var(--bg);border-radius:18px;padding:14px}
+.bil-c small{display:block;color:var(--mute);font-size:13px;font-weight:600}.bil-c b{display:block;font:400 28px/1.1 "DM Serif Display",serif;margin:6px 0 8px}.bil-c b.neg{color:var(--err)}
+.bil-c span{display:block;color:var(--mute);font-size:12px;line-height:1.5}
 summary{cursor:pointer;font-weight:500;color:var(--mute);padding:12px 4px;list-style:none;min-height:44px}
 summary::-webkit-details-marker{display:none}
 summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;margin-right:8px;border:1px solid var(--line);color:var(--ink)}
@@ -638,11 +641,12 @@ function renderMoniteurs(){
 function salaires(ag){const P=paiePour(ag),h={};recapsMois.filter(r=>r.agence===ag).forEach(r=>Object.entries(r.heures||{}).forEach(([id,x])=>h[id]=(h[id]||0)+(+x||0)));
   let du=0,esp=0,donne=0,manque=0;new Set([...Object.keys(h),...Object.keys(P)]).forEach(id=>{const c=calcPaie(h[id],P[id]);du+=c.du;esp+=c.esp;donne+=Math.min(c.esp,+P[id]?.paye?.montant||0);if(h[id]&&!c.taux)manque++});
   return{du,esp,donne,manque}}
-function bilan(ag,S,T){const sa=salaires(ag),res=T-S.remb-S.dep-sa.du,caisse=S.especes-S.sortEsp-sa.donne;
-  const l=(t,v,cl,c)=>`<div class="tl${cl?' '+cl:''}" style="--c:var(--${c||'mute'})"><span>${t}</span><b>${v}</b></div>`;
-  return`<div class="totx-h">Tout l'argent</div>${l('Encaissé',eur(T),'','ok')}${S.remb?l('Remboursements','− '+eur(S.remb),'moins'):''}${S.dep?l('Dépenses','− '+eur(S.dep),'moins'):''}${l('Salaires des moniteurs','− '+eur(sa.du),'moins')}${l('Ce qu\'il reste ce mois-ci',eur(res),'all'+(res<0?' neg':''))}
-  <div class="totx-h" style="margin-top:22px">La caisse espèces</div>${l('Espèces encaissées',eur(S.especes),'','esp')}${S.sortEsp?l('Remboursements et dépenses payés en espèces','− '+eur(S.sortEsp),'moins'):''}${l('Salaires donnés en espèces','− '+eur(sa.donne),'moins')}${l('Doit rester en caisse',eur(caisse),'all')}
-  ${sa.esp-sa.donne>0.005?`<p class="note" style="margin:8px 0 0">Il reste encore ${eur(sa.esp-sa.donne)} de salaires à donner en espèces (onglet Moniteurs).</p>`:''}${sa.manque?`<p class="note" style="margin:6px 0 0">${sa.manque} moniteur${sa.manque>1?'s n\'ont':' n\'a'} pas encore de taux horaire : ${sa.manque>1?'leurs salaires ne sont':'son salaire n\'est'} pas compté${sa.manque>1?'s':''}.</p>`:''}`}
+function bilan(ag,S,T){const sa=salaires(ag),sorties=S.remb+S.dep,res=T-sorties-sa.du,caisse=S.especes-S.sortEsp-sa.donne;
+  // Deux chiffres seulement : ce qu'il reste au mois, et ce qu'il doit y avoir dans la caisse.
+  return`<div class="bil">
+  <div class="bil-c"><small>Il reste ce mois-ci</small><b class="${res<0?'neg':''}">${eur(res)}</b><span>${eur(T)} encaissés<br>− ${eur(sorties)} de dépenses<br>− ${eur(sa.du)} de salaires</span></div>
+  <div class="bil-c"><small>Doit être en caisse</small><b>${eur(caisse)}</b><span>Les espèces, moins ce qui a été payé en espèces</span></div>
+  </div>${sa.manque?`<p class="note" style="margin:10px 2px 0">⚠️ ${sa.manque} moniteur${sa.manque>1?'s':''} sans taux horaire (onglet Moniteurs).</p>`:''}`}
 
 // ---------- moniteurs : comparaison sur 6 mois ----------
 const histo={};let histoCle='';
@@ -917,7 +921,7 @@ function camIns(S){const n=PERMIS.reduce((a,p)=>a+(S[p.k]||0),0);
 // Chiffres qui défilent : les gros chiffres montent jusqu'à leur valeur quand on arrive sur la page,
 // ou quand on change d'agence ou de mois (pas à chaque mise à jour en direct).
 let aDefiler=true;
-const CIBLES='.res-big b,.res-mini b,#t-hero b,#m-hero b,.tl.all b,.tl.avec b,.insbloc .top b,.insbloc .case b,.pie-tot b,.mon .top b';
+const CIBLES='.bil-c b,.res-big b,.res-mini b,#t-hero b,#m-hero b,.tl.all b,.tl.avec b,.insbloc .top b,.insbloc .case b,.pie-tot b,.mon .top b';
 function defiler(){if(!aDefiler)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){aDefiler=false;return}
   const els=[...document.querySelectorAll(CIBLES)].filter(e=>e.offsetParent&&e.children.length===0);
   const L=els.map(e=>{const t=e.textContent.trim();let m;
