@@ -286,6 +286,21 @@ details.sec>:not(summary){margin-left:18px;margin-right:18px}details.sec>:last-c
   #v-tableau .col-d>h2:first-child{margin-top:4px!important}
   #t-haut{max-width:560px;margin-left:auto;margin-right:auto}
 }
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mon.mc{background:var(--bg);border:0;border-radius:20px;padding:14px;cursor:pointer}
+.mc .mc-h{display:flex;align-items:center;gap:8px}.mc .av{width:30px;height:30px;border-radius:50%;display:grid;place-content:center;color:#fff;font-weight:700;font-size:11px;flex:none}
+.mc .nm{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc .hh{font:700 26px/1.1 Manrope,"DM Sans",sans-serif;letter-spacing:-.02em;margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.mc .sub{font-size:12px}.mc .bar{margin:10px 0}.mc .bar i{background:var(--ag,#9c7464)}
+.mesp{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:8px 10px;font-size:12px}.mesp b{font:700 14px Manrope,"DM Sans",sans-serif;color:var(--ag,#9c7464)}
+.mesp.ok b,.mesp.ok span{color:var(--ok)}.mesp.vide span{color:var(--mute)}
+.mc .mc-det{display:none}.mc.ouvert{grid-column:1/-1;cursor:default}.mc.ouvert .mc-det{display:block}
+.mc.ouvert .mc-h{cursor:pointer}
+.jc{border-radius:16px;padding:12px 14px;margin-top:8px;background:var(--card);border:1px solid var(--line)}.jc:nth-child(even){background:color-mix(in srgb,var(--ag,#9c7464) 7%,var(--card))}
+.jc .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.jc .t b{font-weight:600}.jc .t span{font:700 18px Manrope,"DM Sans",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.jc .d{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.jc .d i{font-style:normal;font-size:12px;border-radius:99px;padding:3px 9px;background:color-mix(in srgb,var(--ag,#9c7464) 12%,transparent);color:var(--ink)}
+.jc .s{font-size:12px;color:var(--mute);margin-top:6px}.jc .s:empty{display:none}
+.jc.tot{background:var(--ag,#9c7464)!important;color:#fff;border:0}.jc.tot .d i{background:rgb(255 255 255/.2);color:#fff}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -400,7 +415,8 @@ section.glisse{animation:glisse .32s ease-out}
 <details class="card">
 <summary>Voir le détail jour par jour</summary>
 <div class="row" style="margin-top:6px"><span class="note" style="margin:0" id="t-nb"></span><button type="button" class="soft" id="t-copy">Copier pour Excel</button></div>
-<div class="scroll"><table id="t-jours" class="stack"></table></div>
+<div id="t-jcards"></div>
+<div class="scroll" hidden><table id="t-jours" class="stack"></table></div>
 </details>
 </div>
 </section>
@@ -658,6 +674,8 @@ $('r-heures').addEventListener('focusin',e=>{if(e.target.matches('input')&&e.tar
 $('r-heures').addEventListener('focusout',e=>{if(e.target.matches('input'))e.target.value=fmtIn(lireH(e.target.value))});
 $('r-agence').addEventListener('change',()=>renderHeuresForm({}));
 
+const monOuverts=new Set();
+$('m-list').addEventListener('click',e=>{if(e.target.closest('.mc-det'))return;const c=e.target.closest('.mc');if(!c)return;const id=c.dataset.monId;monOuverts.has(id)?monOuverts.delete(id):monOuverts.add(id);c.classList.toggle('ouvert')});
 function renderMoniteurs(){
   if(!$('m-list'))return;
   renderHisto();
@@ -671,7 +689,10 @@ function renderMoniteurs(){
   const P=paiePour(ag);let TE=0,TD=0,TP=0;vus.forEach(m=>{const c=calcPaie(tot[m.id],P[m.id]);TE+=c.esp;TD+=c.du;TP+=Math.min(c.esp,+P[m.id]?.paye?.montant||0)});
   $('m-hero').innerHTML=`<div><small class="agt">${esc(nomAg(ag))}</small><small>Heures de conduite en ${esc(ml)}</small><b>${fmtH(T)}</b><small class="net">${vus.length} moniteur${vus.length>1?'s':''}${TD?` · Salaires dus : <strong>${eur(TD)}</strong> · <strong>${eur(TE)}</strong> à donner en espèces${TE?` (${eur(TP)} déjà donnés, <strong>${eur(Math.max(0,TE-TP))}</strong> restants)`:''}`:''}</small></div>`;
   if(document.activeElement?.closest?.('#m-list'))return;
-  $('m-list').innerHTML=vus.map(m=>`<div class="mon${m.actif===false?' off':''}"><div class="top"><span>${esc(m.nom)}</span><b>${fmtH(tot[m.id])}</b></div><div class="sub">${jours[m.id]||0} jour${(jours[m.id]||0)>1?'s':''} travaillé${(jours[m.id]||0)>1?'s':''}${jours[m.id]?' · '+fmtH(tot[m.id]/jours[m.id])+' par jour en moyenne':''}</div><div class="bar"><i style="width:${((tot[m.id]||0)/max*100).toFixed(1)}%"></i></div>${m.actif===false&&!tot[m.id]?'':ligPaie(m,tot[m.id],P[m.id])}</div>`).join('')||'<p class="empty">Aucun moniteur pour cette agence. Ajoute-les juste en dessous.</p>';
+  const COUL_M=['#9c7464','#8c7580','#b07d6e','#7d6a72','#a3746f','#8a7b6c'];
+  $('m-list').innerHTML=vus.length?`<div class="mgrid">${vus.map((m,i)=>{const c=calcPaie(tot[m.id],P[m.id]),pay=P[m.id]?.paye,reste=c.esp-(+pay?.montant||0);
+    const pastille=!c.taux?`<div class="mesp vide"><span>Taux à mettre</span></div>`:pay&&reste<=0.005?`<div class="mesp ok"><span>✓ Payé</span><b>${eur(pay.montant)}</b></div>`:`<div class="mesp"><span>Espèces</span><b>${eur(pay?reste:c.esp)}</b></div>`;
+    return`<div class="mon mc${m.actif===false?' off':''}${monOuverts.has(m.id)?' ouvert':''}" data-mon-id="${esc(m.id)}"><div class="mc-h"><span class="av" style="background:${COUL_M[i%COUL_M.length]}">${esc(m.nom.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())}</span><span class="nm">${esc(m.nom)}</span></div><div class="hh">${fmtH(tot[m.id])}</div><div class="sub">${jours[m.id]||0} jour${(jours[m.id]||0)>1?'s':''}${jours[m.id]?' · '+fmtH(tot[m.id]/jours[m.id])+' / jour':''}</div><div class="bar"><i style="width:${((tot[m.id]||0)/max*100).toFixed(1)}%"></i></div>${pastille}<div class="mc-det">${m.actif===false&&!tot[m.id]?'':ligPaie(m,tot[m.id],P[m.id])}</div></div>`}).join('')}</div>`:'<p class="empty">Aucun moniteur pour cette agence. Ajoute-les juste en dessous.</p>';
   const js=[...rs].filter(r=>r.heures&&Object.keys(r.heures).length).sort((a,b)=>a.date.localeCompare(b.date));
   $('m-jours').innerHTML=vus.length?'<thead><tr><th>Jour</th>'+vus.map(m=>`<th>${esc(m.nom)}</th>`).join('')+'<th>Total</th></tr></thead><tbody>'+
     (js.map(r=>`<tr><td>${esc(frDate(r.date))}</td>${vus.map(m=>`<td>${r.heures[m.id]?fmtH(r.heures[m.id]):'–'}</td>`).join('')}<td><b>${fmtH(Object.values(r.heures).reduce((a,b)=>a+(+b||0),0))}</b></td></tr>`).join('')||`<tr><td colspan="${vus.length+2}">Rien pour ce mois.</td></tr>`)+
@@ -1010,6 +1031,11 @@ function renderTableau(){
   $('t-tiles').innerHTML=donut(S,T);
   $('t-cam-ins').innerHTML=camIns(S);
   const tri=[...rs].sort((a,b)=>b.date.localeCompare(a.date)||nomAg(a.agence).localeCompare(nomAg(b.agence)));
+  // Détail jour par jour en petites cartes (une sur deux teintée).
+  const jc=r=>{const [y,m,d]=r.date.split('-'),j=new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}),t=tot(r),sor=(r.remb||0)+(r.dep||0),ins=+r.inscriptions||0,h=Object.values(r.heures||{}).reduce((a,b)=>a+(+b||0),0);
+    const pts=[r.especes?`💵 ${court(r.especes)}`:'',r.cheques?`🧾 ${court(r.cheques)}`:'',r.cb?`💳 ${court(r.cb)}`:'',r.virements?`🔁 ${court(r.virements)}`:'',r.cpf?`CPF ${court(r.cpf)}`:'',ins?`🚗 ${ins} inscription${ins>1?'s':''}`:'',h?`⏱ ${fmtH(h)}`:''].filter(Boolean);
+    return`<div class="jc"><div class="t"><b>${esc(j.charAt(0).toUpperCase()+j.slice(1))}</b><span>${eur(t)}</span></div>${pts.length?`<div class="d">${pts.map(x=>`<i>${x}</i>`).join('')}</div>`:''}<div class="s">${[r.par?'par '+esc(r.par):'',sor?'Net '+eur(t-sor)+' (sorties '+eur(sor)+')':'',r.note?'« '+esc(r.note)+' »':''].filter(Boolean).join(' · ')}</div></div>`};
+  $('t-jcards').innerHTML=tri.length?`<div class="jc tot"><div class="t"><b>Total du mois</b><span>${eur(T)}</span></div><div class="d"><i>CPF à part ${court(S.cpf)}</i><i>🚗 ${S.inscriptions} inscription${S.inscriptions>1?'s':''}</i>${S.remb||S.dep?`<i>Net ${court(T-S.remb-S.dep)}</i>`:''}</div></div>`+tri.map(jc).join(''):'<p class="empty">Rien pour ce mois.</p>';
   $('t-nb').textContent=rs.length+' récap'+(rs.length>1?'s':'')+' ce mois-ci';
   $('t-jours').innerHTML='<thead><tr><th>Jour</th><th class="l">Agence</th><th>Inscr.</th><th>B</th><th>A2</th><th>BSR</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Virements</th><th>Total (sans CPF)</th><th>CPF</th><th>Rembours.</th><th>Dépenses</th><th>Net</th><th class="l">Par</th><th class="l">Remarque</th></tr></thead><tbody>'+
     (tri.map(r=>`<tr><td>${esc(frDate(r.date))}</td><td class="l">${esc(nomAg(r.agence))}</td><td>${+r.inscriptions||0}</td>${PERMIS.map(p=>`<td>${+r[p.k]||0}</td>`).join('')}<td>${eur(r.especes)}</td><td>${eur(r.cheques)}</td><td>${eur(r.cb)}</td><td>${eur(r.virements)}</td><td><b>${eur(tot(r))}</b></td><td>${eur(r.cpf)}</td><td>${eur(r.remb)}</td><td>${eur(r.dep)}</td><td><b>${eur(tot(r)-(r.remb||0)-(r.dep||0))}</b></td><td class="l">${esc(r.par)}</td><td class="l">${esc(r.note)}</td></tr>`).join('')||'<tr><td colspan="17">Rien pour ce mois.</td></tr>')+'</tbody>'+
