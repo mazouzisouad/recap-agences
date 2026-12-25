@@ -321,10 +321,6 @@ input,select,textarea{border-radius:10px!important}
 .res-heures{cursor:pointer}.res-hdet{display:none;margin-top:10px;border-top:1px solid rgb(255 255 255/.3);padding-top:8px}.res-heures.ouvert .res-hdet{display:block}
 .res-hdet span{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}.res-hdet b{font:700 13px Manrope,'DM Sans',sans-serif!important;margin:0!important;display:inline!important}
 
-.passe-box[hidden]{display:none}.passe-box{margin-top:14px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--ag,#9c7464) 8%,var(--card));border:1px dashed color-mix(in srgb,var(--ag,#9c7464) 45%,transparent)}
-.passe-box label{font-weight:600;color:var(--ink)}.passe-box small{font-weight:400;color:var(--mute)}.passe-box textarea{width:100%;margin-top:8px;font:16px "DM Sans",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical}
-.passe-lu{margin-bottom:12px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--ag,#9c7464) 14%,var(--card));border:1px solid color-mix(in srgb,var(--ag,#9c7464) 40%,transparent)}
-.passe-lu .pl-h{font-weight:700}.passe-lu .pl-h small{font-weight:400;color:var(--mute)}.passe-lu p{margin:8px 0 10px;white-space:pre-wrap;font-size:15px}.passe-lu button{min-height:40px}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -389,7 +385,6 @@ section.glisse{animation:glisse .32s ease-out}
 <label id="vib-l" aria-hidden="true" style="position:fixed;left:-9999px;top:0;opacity:0"><input type="checkbox" switch id="vib-i" tabindex="-1"></label>
 <div id="bravo" aria-hidden="true"><div class="rond"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div><p>Récap envoyé !</p></div>
 <div id="r-ok" hidden></div>
-<div id="r-passe-lu" hidden></div>
 <div id="r-avis" hidden></div>
 <form id="f" class="card" novalidate>
 <div id="r-dir" hidden><button type="button" class="soft" id="r-retour">‹ Retour à mes chiffres</button><h2 style="margin:16px 0 6px">Modifier ou compléter le récap</h2><p class="note" style="margin:0 0 14px">Ajoute ou corrige les paiements, les inscriptions et les dépenses, puis touche « Enregistrer ».</p></div>
@@ -402,7 +397,6 @@ section.glisse{animation:glisse .32s ease-out}
 <div class="tiles" id="r-tiles"></div>
 <div class="sorties"><div class="totx-h">Remboursements et dépenses</div><div id="r-sorties"></div><button type="button" class="soft ajout" id="r-sort-add">+ Ajouter un remboursement ou une dépense</button></div>
 <div class="totx"><div class="totx-h">Totaux de la journée</div><div id="r-totaux"></div></div>
-<div class="passe-box" id="passe-box" hidden><label for="r-passe">📝 Mot pour la secrétaire de demain <small>(facultatif)</small></label><textarea id="r-passe" rows="2" maxlength="600" placeholder="Ex. : encaisser 500 € en espèces de Mme X demain"></textarea><p class="note" style="margin:4px 0 0">Elle le verra en haut de son écran à sa prochaine ouverture.</p></div>
 <div class="colle"><button type="submit" class="big" id="r-save">Envoyer mon récap</button><span id="r-save-tot"></span></div>
 <p id="r-msg" class="msg" role="status"></p>
 <p class="note" id="r-jour-note" hidden style="text-align:center">Le récap s'envoie et se corrige seulement le jour même. Après minuit, il n'est plus modifiable.</p>
@@ -553,7 +547,7 @@ if(cfg.emulator){auth.useEmulator('http://'+cfg.emulator.auth,{disableWarnings:t
 // Hors connexion : Firebase garde une copie locale et met les envois en attente.
 fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 if('serviceWorker' in navigator&&!cfg.emulator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const C={dir:fs.collection('recap_direction'),ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),passe:fs.collection('recap_passation'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
+const C={dir:fs.collection('recap_direction'),ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
 
 let role=null,moi=null,maFiche=null,agences=[],secretaires=[],recapsMois=[],recapsJour=[],unsubs=[],unsubMois=null;
 let mois=today().slice(0,7);
@@ -646,7 +640,7 @@ $('f').addEventListener('submit',async e=>{
   const so=lireSorties(),ts=totSorties(so);r.sorties=so;const hr=lireHeures();if(Object.keys(hr).length)r.heures=hr;r.remb=Math.round(ts.remb*100)/100;r.dep=Math.round(ts.dep*100)/100;
   $('r-save').disabled=true;msg('r-msg','Envoi…');
   const montant=eur(tot(r)-r.remb-r.dep)+(r.remb||r.dep?' net':'');
-  const envoi=C.jours.doc(ag+'_'+d).set(r);if(role==='secretaire')envoi.then(()=>envoyerPassation(ag,par)).catch(()=>{});envoi.then(()=>C.envois.doc(ag+'_'+d).set(role==='patronne'?{agence:ag,date:d,modifDir:firebase.firestore.FieldValue.serverTimestamp()}:{agence:ag,date:d})).catch(()=>{});
+  const envoi=C.jours.doc(ag+'_'+d).set(r);envoi.then(()=>C.envois.doc(ag+'_'+d).set(role==='patronne'?{agence:ag,date:d,modifDir:firebase.firestore.FieldValue.serverTimestamp()}:{agence:ag,date:d})).catch(()=>{});
   if(role==='secretaire')try{const{maj,...copie}=r;localStorage.setItem('recap-'+ag+'_'+d,JSON.stringify(copie))}catch(err){}
   const fini=()=>{if(role==='secretaire'){bravo();$('r-ok').hidden=false;$('r-ok').textContent='✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.'}msg('r-msg',role==='patronne'?'Enregistré ('+montant+'). Les totaux sont mis à jour.':'Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
   const refuse=()=>msg('r-msg','Envoi refusé. Le récap ne peut être envoyé que le jour même ; sinon, demande à ta responsable de vérifier ton accès.','err');
@@ -823,15 +817,6 @@ document.addEventListener('click',e=>{if(e.target.closest('#r-insc button[data-p
 function bravo(){const b=$('bravo');b.classList.remove('on');void b.offsetWidth;b.classList.add('on');vibre(30);clearTimeout(bravo.t);bravo.t=setTimeout(()=>b.classList.remove('on'),1700)}
 $('bravo').addEventListener('click',()=>$('bravo').classList.remove('on'));
 
-// Mot de passation : la secrétaire laisse un mot à celle du lendemain (recap_passation/{agence}).
-async function lirePassation(){const ag=maFiche.agence;try{const d=await C.passe.doc(ag).get();$('passe-box').hidden=false;if(!d.exists)return;const x=d.data();
-  if(x.date===today()){$('r-passe').value=x.texte||'';return}   // c'est le mien d'aujourd'hui : je peux le corriger
-  if(x.fait||!x.texte)return;
-  $('r-passe-lu').hidden=false;$('r-passe-lu').innerHTML=`<div class="passe-lu"><div class="pl-h">📝 Mot de ${esc(x.par||'la secrétaire')} <small>(${esc(new Date(x.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))})</small></div><p>${esc(x.texte)}</p><button type="button" class="soft" id="r-passe-ok">C'est noté ✓</button></div>`;
-  $('r-passe-ok').addEventListener('click',async()=>{try{await C.passe.doc(ag).set({...x,fait:true});$('r-passe-lu').hidden=true}catch(e){}})}catch(e){}}
-async function envoyerPassation(ag,par){const t=$('r-passe').value.trim().slice(0,600);let ex=null;try{const d=await C.passe.doc(ag).get();ex=d.exists?d.data():null}catch(e){}
-  if(!t){if(ex&&ex.date===today())try{await C.passe.doc(ag).set({texte:'',par,date:today(),fait:true})}catch(e){}return}
-  try{await C.passe.doc(ag).set({texte:t,par,date:today(),fait:false})}catch(e){}}
 
 // ---------- secrétaire ----------
 async function demarrerSecretaire(){
@@ -843,7 +828,7 @@ async function demarrerSecretaire(){
   $('r-date').value=today();$('r-date').disabled=true;$('r-jour-note').hidden=false;
   if(maFiche.nom&&!$('r-par').value)$('r-par').value=maFiche.nom;
   renderHeuresForm({});
-  avisModifs();dejaEnvoye();lirePassation();
+  avisModifs();dejaEnvoye();
   route();
 }
 
