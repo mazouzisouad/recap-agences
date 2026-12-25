@@ -277,6 +277,15 @@ details.sec>:not(summary){margin-left:18px;margin-right:18px}details.sec>:last-c
 .pers .act{display:none;width:100%;justify-content:flex-start;padding-top:10px}.pers.ouvert .act{display:flex}
 .ajout-acces{display:block;width:calc(100% - 36px);margin-top:10px;background:transparent;border:1.5px dashed var(--line);color:var(--ag,#9c7464);font-weight:600;min-height:48px}
 #sf{margin-top:12px}
+#j-corps.glg{animation:glg .28s ease-out}#j-corps.gld{animation:gld .28s ease-out}
+@keyframes glg{from{opacity:0;transform:translateX(30px)}}@keyframes gld{from{opacity:0;transform:translateX(-30px)}}
+@media (min-width:1000px){
+  .wrap{max-width:1180px}
+  #v-tableau:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;align-items:start}
+  #v-tableau .col-g{position:sticky;top:12px}
+  #v-tableau .col-d>h2:first-child{margin-top:4px!important}
+  #t-haut{max-width:560px;margin-left:auto;margin-right:auto}
+}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -374,11 +383,13 @@ section.glisse{animation:glisse .32s ease-out}
 </div>
 </div>
 <section id="v-tableau" hidden>
+<div class="col-g">
 <div id="t-resume"></div>
 <div class="card"><h2>La journée</h2>
 <div class="month"><button type="button" class="soft" id="j-prev" aria-label="Jour précédent">‹</button><b id="j-l" style="font-size:21px"></b><button type="button" class="soft" id="j-next" aria-label="Jour suivant">›</button></div>
 <div id="j-corps"></div></div>
-<h2 style="margin:26px 4px 0">Le mois</h2>
+</div>
+<div class="col-d"><h2 style="margin:26px 4px 0">Le mois</h2>
 <div class="hero" id="t-hero"></div>
 <div class="card donut-card" style="margin-top:14px"><h2>Répartition des paiements</h2><div id="t-tiles"></div></div>
 <div class="card donut-card" style="margin-top:14px"><h2>Répartition des inscriptions</h2><div id="t-cam-ins"></div></div>
@@ -391,6 +402,7 @@ section.glisse{animation:glisse .32s ease-out}
 <div class="row" style="margin-top:6px"><span class="note" style="margin:0" id="t-nb"></span><button type="button" class="soft" id="t-copy">Copier pour Excel</button></div>
 <div class="scroll"><table id="t-jours" class="stack"></table></div>
 </details>
+</div>
 </section>
 
 <!-- MONITEURS (patronne) -->
@@ -919,6 +931,15 @@ function resumeJour(ag,r){const auj=jour===today(),[y,m,d]=jour.split('-'),titre
   <div class="res-big"><small>Encaissé ${auj?'aujourd\'hui':'ce jour-là'} (sans le CPF)</small><b>${eur(T)}</b><span class="cpf">CPF à part : <strong>${eur(cpf)}</strong></span></div>
   <div class="res-duo"><div class="res-mini" style="background:var(--ins)"><small><svg viewBox="0 0 24 24" aria-hidden="true">${ICO_P.insc_b}</svg>Inscriptions</small><b>${ins}</b><div class="d">${PERMIS.map(p=>`${p.k==='insc_bsr'?'AM':p.c} ${r?.[p.k]||0}`).join(' · ')}</div></div>
   <div class="res-mini" style="background:#b9927c"><small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Heures moniteurs</small><b>${fmtH(h)}</b><div class="d">${nm} moniteur${nm>1?'s':''}</div></div></div>`}
+
+// Glisser le doigt sur « La journée » : vers la gauche = jour suivant, vers la droite = jour précédent.
+(()=>{const zone=$('j-corps').closest('.card');let x0=null,y0=0;
+  zone.addEventListener('touchstart',e=>{if(e.target.closest('input,select,textarea,button'))return x0=null;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  zone.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+    if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    const b=$(dx<0?'j-next':'j-prev');if(b.disabled)return;b.click();
+    const c=$('j-corps');c.classList.remove('glg','gld');void c.offsetWidth;c.classList.add(dx<0?'glg':'gld')},{passive:true});
+})();
 function renderJour2(){
   const [y,m,d]=jour.split('-');
   $('j-l').textContent=new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
