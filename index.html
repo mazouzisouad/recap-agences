@@ -313,7 +313,8 @@ input,select,textarea{border-radius:10px!important}
 .day-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
 .day-nav[hidden],.mois-sel[hidden]{display:none}
 .day-nav button{width:46px;min-height:46px;padding:0;font-size:20px;flex:none}
-.dn-m{text-align:center;flex:1}.dn-m b{display:block;font:400 22px/1.15 "DM Serif Display",serif}.dn-m b::first-letter{text-transform:uppercase}.dn-m em{font-style:normal;font-size:12px;color:var(--mute)}
+.dn-m{text-align:center;flex:1;position:relative;cursor:pointer;border-radius:12px;padding:4px 0}.dn-m:active{background:color-mix(in srgb,var(--ag,#9c7464) 10%,transparent)}
+.dn-m input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}.dn-m b{display:block;font:400 22px/1.15 "DM Serif Display",serif}.dn-m b::first-letter{text-transform:uppercase}.dn-m em{font-style:normal;font-size:12px;color:var(--mute)}
 #t-mois-box{margin-top:12px}
 .mois-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mois-h select{width:auto;font:500 14px "DM Sans",sans-serif;padding:8px 14px;border-radius:99px!important;background:var(--card)}
@@ -411,7 +412,7 @@ section.glisse{animation:glisse .32s ease-out}
 <div id="t-haut" hidden>
 <div class="card">
 <div class="seg" id="t-seg" role="tablist" aria-label="Agence"></div><select id="t-agence" hidden aria-hidden="true"></select>
-<div class="day-nav" id="t-day"><button type="button" class="soft" id="j-prev" aria-label="Jour précédent">‹</button><div class="dn-m"><b id="j-l"></b><em>Jour affiché</em></div><button type="button" class="soft" id="j-next" aria-label="Jour suivant">›</button></div>
+<div class="day-nav" id="t-day"><button type="button" class="soft" id="j-prev" aria-label="Jour précédent">‹</button><label class="dn-m" for="j-cal"><b id="j-l"></b><em>📅 Touche pour choisir un jour</em><input type="date" id="j-cal" aria-label="Choisir un jour"></label><button type="button" class="soft" id="j-next" aria-label="Jour suivant">›</button></div>
 <div class="mois-sel" id="t-mois-box"><span class="ms-l"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Mois affiché</span><select id="t-mois-sel" aria-label="Choisir le mois"></select><b id="t-mois-l" hidden></b><button type="button" id="t-prev" hidden></button><button type="button" id="t-next" hidden></button></div>
 </div>
 </div>
@@ -984,6 +985,7 @@ function resumeJour(ag,r){const auj=jour===today(),[y,m,d]=jour.split('-'),titre
     const c=$('j-corps');c.classList.remove('glg','gld');void c.offsetWidth;c.classList.add(dx<0?'glg':'gld')},{passive:true});
 })();
 function renderJour2(){
+  if($('j-cal'))$('j-cal').value=jour;
   const [y,m,d]=jour.split('-');
   $('j-l').textContent=new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const f=$('t-agence').value,ids=f?[f]:[],rs=recapsMois.filter(r=>r.date===jour);
@@ -1000,6 +1002,9 @@ const jourDecale=n=>{const [y,m,d]=jour.split('-').map(Number),x=new Date(y,m-1,
 $('j-corps').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;
   $('r-agence').value=b.dataset.edit;$('r-date').value=jour;msg('r-msg','');location.hash='saisie';chargerExistant();scrollTo(0,0)});
 $('r-retour').addEventListener('click',()=>{location.hash='tableau';scrollTo(0,0)});
+$('j-cal').addEventListener('change',e=>{const v=e.target.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;jour=v;
+  if(jour.slice(0,7)!==mois){mois=jour.slice(0,7);recapsMois=[];renderTableau();ecouterMois()}else renderJour2()});
+$('j-cal').addEventListener('click',e=>{try{e.target.showPicker()}catch(err){}});
 $('j-prev').addEventListener('click',()=>jourDecale(-1));$('j-next').addEventListener('click',()=>jourDecale(1));
 // Camembert (anneau) des modes de paiement de l'agence choisie.
 // Camembert : items [{l, c (couleur), v}], total, format de la valeur, titre du total.
