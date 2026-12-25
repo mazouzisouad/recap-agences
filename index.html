@@ -321,7 +321,7 @@ input,select,textarea{border-radius:10px!important}
 .res-heures{cursor:pointer}.res-hdet{display:none;margin-top:10px;border-top:1px solid rgb(255 255 255/.3);padding-top:8px}.res-heures.ouvert .res-hdet{display:block}
 .res-hdet span{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}.res-hdet b{font:700 13px Manrope,'DM Sans',sans-serif!important;margin:0!important;display:inline!important}
 
-.passe-box{margin-top:14px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--ag,#9c7464) 8%,var(--card));border:1px dashed color-mix(in srgb,var(--ag,#9c7464) 45%,transparent)}
+.passe-box[hidden]{display:none}.passe-box{margin-top:14px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--ag,#9c7464) 8%,var(--card));border:1px dashed color-mix(in srgb,var(--ag,#9c7464) 45%,transparent)}
 .passe-box label{font-weight:600;color:var(--ink)}.passe-box small{font-weight:400;color:var(--mute)}.passe-box textarea{width:100%;margin-top:8px;font:16px "DM Sans",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical}
 .passe-lu{margin-bottom:12px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--ag,#9c7464) 14%,var(--card));border:1px solid color-mix(in srgb,var(--ag,#9c7464) 40%,transparent)}
 .passe-lu .pl-h{font-weight:700}.passe-lu .pl-h small{font-weight:400;color:var(--mute)}.passe-lu p{margin:8px 0 10px;white-space:pre-wrap;font-size:15px}.passe-lu button{min-height:40px}
@@ -402,7 +402,7 @@ section.glisse{animation:glisse .32s ease-out}
 <div class="tiles" id="r-tiles"></div>
 <div class="sorties"><div class="totx-h">Remboursements et dépenses</div><div id="r-sorties"></div><button type="button" class="soft ajout" id="r-sort-add">+ Ajouter un remboursement ou une dépense</button></div>
 <div class="totx"><div class="totx-h">Totaux de la journée</div><div id="r-totaux"></div></div>
-<div class="passe-box"><label for="r-passe">📝 Mot pour la secrétaire de demain <small>(facultatif)</small></label><textarea id="r-passe" rows="2" maxlength="600" placeholder="Ex. : encaisser 500 € en espèces de Mme X demain"></textarea><p class="note" style="margin:4px 0 0">Elle le verra en haut de son écran à sa prochaine ouverture.</p></div>
+<div class="passe-box" id="passe-box" hidden><label for="r-passe">📝 Mot pour la secrétaire de demain <small>(facultatif)</small></label><textarea id="r-passe" rows="2" maxlength="600" placeholder="Ex. : encaisser 500 € en espèces de Mme X demain"></textarea><p class="note" style="margin:4px 0 0">Elle le verra en haut de son écran à sa prochaine ouverture.</p></div>
 <div class="colle"><button type="submit" class="big" id="r-save">Envoyer mon récap</button><span id="r-save-tot"></span></div>
 <p id="r-msg" class="msg" role="status"></p>
 <p class="note" id="r-jour-note" hidden style="text-align:center">Le récap s'envoie et se corrige seulement le jour même. Après minuit, il n'est plus modifiable.</p>
@@ -824,7 +824,7 @@ function bravo(){const b=$('bravo');b.classList.remove('on');void b.offsetWidth;
 $('bravo').addEventListener('click',()=>$('bravo').classList.remove('on'));
 
 // Mot de passation : la secrétaire laisse un mot à celle du lendemain (recap_passation/{agence}).
-async function lirePassation(){const ag=maFiche.agence;try{const d=await C.passe.doc(ag).get();if(!d.exists)return;const x=d.data();
+async function lirePassation(){const ag=maFiche.agence;try{const d=await C.passe.doc(ag).get();$('passe-box').hidden=false;if(!d.exists)return;const x=d.data();
   if(x.date===today()){$('r-passe').value=x.texte||'';return}   // c'est le mien d'aujourd'hui : je peux le corriger
   if(x.fait||!x.texte)return;
   $('r-passe-lu').hidden=false;$('r-passe-lu').innerHTML=`<div class="passe-lu"><div class="pl-h">📝 Mot de ${esc(x.par||'la secrétaire')} <small>(${esc(new Date(x.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))})</small></div><p>${esc(x.texte)}</p><button type="button" class="soft" id="r-passe-ok">C'est noté ✓</button></div>`;
