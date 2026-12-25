@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f7f1ea,#17120f);--card:light-dark(#fffcf8,#231c18);--ink:light-dark(#3a2e28,#f4ebe2);--mute:light-dark(#9a8a7e,#b3a395);--line:light-dark(#ece2d6,#3a2f29);--dark:light-dark(#3a2e28,#efe3d6);--darkink:light-dark(#fffcf8,#1c1613);
---esp:light-dark(#b39b82,#d6c1a8);--chq:light-dark(#c9a46a,#e2c48f);--cb:light-dark(#c98a7a,#e6ab9c);--vir:light-dark(#8f95a8,#b9bfd0);--cpf:light-dark(#a9826c,#d4b19c);--ok:light-dark(#a0784f,#dcb48a);--wait:light-dark(#b8894f,#e2c48f);--err:light-dark(#b0584f,#e8a19f)}
+--esp:light-dark(#b39b82,#d6c1a8);--chq:light-dark(#c2a089,#dcc0ab);--cb:light-dark(#c98a7a,#e6ab9c);--vir:light-dark(#8f95a8,#b9bfd0);--cpf:light-dark(#a9826c,#d4b19c);--ok:light-dark(#a0784f,#dcb48a);--wait:light-dark(#b07a5f,#dcae9f);--err:light-dark(#b0584f,#e8a19f)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2{margin:0;font-weight:400;line-height:1.1;font-family:"DM Serif Display",Georgia,serif}
@@ -73,11 +73,11 @@ button:disabled{opacity:.5;cursor:default}
 .jag{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .jag .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .jag .top b{font:400 21px/1.2 "DM Serif Display",serif;color:var(--ag,var(--ink))}.jag .top span{color:var(--mute);font-size:14px}
-:root{--ins:light-dark(#b8914f,#e2c48f)}
+:root{--ins:light-dark(#b07d6e,#dcae9f)}
 .card,.res-mini,.res-big{box-shadow:0 10px 30px -16px rgb(90 60 40/.25)}
 .card{border-color:transparent}
 .res-big,.hero{background:linear-gradient(135deg,var(--ag,#8f6a5b),color-mix(in srgb,var(--ag,#8f6a5b) 55%,#e8d3c0))!important}
-.res-big .cpf{background:#efdcb8;color:#3a2e28}
+.res-big .cpf{background:#f1ddd3;color:#3a2e28}
 /* Inscriptions : leur propre couleur (corail), pour ne pas les confondre avec l'argent */
 .insc-ins{background:color-mix(in srgb,var(--ins) 7%,var(--card));border-color:color-mix(in srgb,var(--ins) 35%,transparent)}
 .insc-ins .insc-h span{color:var(--ins);font-weight:600}.insc-ins .insc-h b{color:var(--ins);font-size:28px}
@@ -836,7 +836,7 @@ setInterval(()=>role&&majSalut(),10*60*1000);
 function fete(){const k='fete-'+today();try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){}
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const box=document.createElement('div');box.className='confettis';box.setAttribute('aria-hidden','true');
-  const C2=['#c9a46a','#e2c48f','#b8914f','#d4b6a3','#9c7464','#efdcb8'];
+  const C2=['#c9a48a','#e8cdbf','#b07d6e','#d4b6a3','#9c7464','#f1ddd3'];
   for(let i=0;i<90;i++){const c=document.createElement('i');c.style.left=Math.random()*100+'%';c.style.background=C2[i%C2.length];c.style.animationDelay=(Math.random()*0.6)+'s';c.style.animationDuration=(2.2+Math.random()*1.4)+'s';c.style.setProperty('--x',(Math.random()*120-60)+'px');c.style.setProperty('--r',(Math.random()*720-360)+'deg');if(i%3===0)c.style.borderRadius='50%';box.appendChild(c)}
   const t=document.createElement('div');t.className='fete-msg';t.textContent='🎉 Toutes les agences ont envoyé leur récap !';box.appendChild(t);
   document.body.appendChild(box);setTimeout(()=>box.remove(),4200)}
@@ -906,7 +906,7 @@ function camembert(items,T,fmt,titre,totTxt){
   return`<div class="pie-tot"><small>${titre}</small><b>${totTxt}</b></div>`+(parts.length?`<div class="pie plein"><svg viewBox="0 0 100 100" aria-hidden="true">${segs}</svg>${labs}</div>${zero.length?`<p class="pie-vide">Rien en ${zero.join(', ')}</p>`:''}`:`<p class="pie-vide" style="margin-top:14px">Rien pour l'instant.</p>`);
 }
 const court=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Math.round(n||0))+' €';
-const COUL_PERMIS={insc_b:'#a8835a',insc_a2:'#c9a46a',insc_bsr:'#dcc191'};
+const COUL_PERMIS={insc_b:'#9c6f62',insc_a2:'#bc8e7e',insc_bsr:'#d6b3a5'};
 // Bloc des inscriptions (couleur corail), au-dessus des totaux d'argent.
 const ICO_P={insc_b:'<path d="M5 16h14M4 16l1.5-5a2 2 0 0 1 2-1.5h9a2 2 0 0 1 2 1.5L20 16v3h-2v-1.5H6V19H4z"/><circle cx="7.5" cy="13.5" r=".8"/><circle cx="16.5" cy="13.5" r=".8"/>',insc_a2:'<circle cx="5.5" cy="16" r="3"/><circle cx="18.5" cy="16" r="3"/><path d="M5.5 16l4-6h5l4 6M12 10l-1.5-3H8M14.5 10l2-3h2"/>',insc_bsr:'<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M6 17h9l3-8h2M15 17l-2-6H8M17 9V6"/>'};
 const blocIns=(S,t)=>`<div class="insbloc"><div class="top"><span>${t}</span><b>${S.inscriptions||0}</b></div><div class="cases">${PERMIS.map(p=>`<div class="case${S[p.k]?'':' zero'}" style="background:${COUL_PERMIS[p.k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO_P[p.k]}</svg><b>${S[p.k]||0}</b><small>${p.k==='insc_bsr'?'AM (BSR)':p.l}</small></div>`).join('')}</div></div>`;
