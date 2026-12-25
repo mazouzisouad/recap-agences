@@ -362,6 +362,7 @@ section.glisse{animation:glisse .32s ease-out}
 
 <!-- SAISIE -->
 <section id="v-saisie" hidden>
+<label id="vib-l" aria-hidden="true" style="position:fixed;left:-9999px;top:0;opacity:0"><input type="checkbox" switch id="vib-i" tabindex="-1"></label>
 <div id="bravo" aria-hidden="true"><div class="rond"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div><p>Récap envoyé !</p></div>
 <div id="r-ok" hidden></div>
 <div id="r-avis" hidden></div>
@@ -788,8 +789,12 @@ async function dejaEnvoye(){const ag=maFiche.agence,d=today();let copie=null;try
   if(arrive){$('r-ok').hidden=false;$('r-ok').textContent=copie?'✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.':'✓ Ton récap d\'aujourd\'hui est bien envoyé. (Si tu le renvoies, il remplacera le premier : remplis bien tout.)';msg('r-msg','')}
 }
 
+
+// Petite vibration : navigator.vibrate (Android) ou, sur iPhone (iOS 18+), le petit retour du « switch ».
+function vibre(ms){try{if(navigator.vibrate&&navigator.vibrate(ms||12))return}catch(e){}try{$('vib-l').click()}catch(e){}}
+document.addEventListener('click',e=>{if(e.target.closest('#r-insc button[data-p],#r-heures button[data-h],[data-payer],.seg button,nav a'))vibre(10)},true);
 // Grande coche verte quand la secrétaire envoie son récap.
-function bravo(){const b=$('bravo');b.classList.remove('on');void b.offsetWidth;b.classList.add('on');try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}clearTimeout(bravo.t);bravo.t=setTimeout(()=>b.classList.remove('on'),1700)}
+function bravo(){const b=$('bravo');b.classList.remove('on');void b.offsetWidth;b.classList.add('on');vibre(30);clearTimeout(bravo.t);bravo.t=setTimeout(()=>b.classList.remove('on'),1700)}
 $('bravo').addEventListener('click',()=>$('bravo').classList.remove('on'));
 // ---------- secrétaire ----------
 async function demarrerSecretaire(){
