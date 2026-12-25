@@ -134,6 +134,16 @@ button:disabled{opacity:.5;cursor:default}
 .calc .info{font-size:12px;padding-top:4px}
 .mon.off .top span:after{content:" (retiré)";color:var(--mute);font-weight:400;font-size:13px}
 .jh{margin:10px 0 0;color:var(--mute);font-size:14px}.jh b{color:var(--ink);font-weight:600}
+.res-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 4px 10px;flex-wrap:wrap}
+.res-h b{font:400 24px/1 "DM Serif Display",serif;text-transform:capitalize}.res-h .ok{color:var(--ok);font-size:13px;font-weight:600}.res-h .no{color:var(--wait);font-size:13px;font-weight:600}
+.res-big{border-radius:22px;padding:18px 20px;color:#fff;background:var(--ag,var(--dark))}
+.res-big small{opacity:.85;font-size:14px}.res-big b{display:block;font:400 44px/1.05 "DM Serif Display",serif;margin:4px 0 8px}
+.res-big .cpf{display:inline-flex;gap:6px;background:rgb(255 255 255/.16);border-radius:99px;padding:5px 12px;font-size:14px}
+.res-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+.res-mini{border-radius:20px;padding:14px 16px;color:#fff}
+.res-mini small{font-size:13px;opacity:.92;display:flex;align-items:center;gap:6px}.res-mini b{display:block;font:400 36px/1.05 "DM Serif Display",serif;margin:4px 0}
+.res-mini .d{font-size:12px;opacity:.95}
+.res-mini svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .jno{color:var(--wait);font-weight:500;margin-top:6px}
 .sorties{margin-top:14px;border:1px solid var(--line);border-radius:18px;padding:14px}
 .sorties .ajout{width:100%;min-height:46px;margin-top:6px;font-size:15px}
@@ -301,6 +311,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 </div>
 </div>
 <section id="v-tableau" hidden>
+<div id="t-resume"></div>
 <div class="card"><h2>La journée</h2>
 <div class="month"><button type="button" class="soft" id="j-prev" aria-label="Jour précédent">‹</button><b id="j-l" style="font-size:21px"></b><button type="button" class="soft" id="j-next" aria-label="Jour suivant">›</button></div>
 <div id="j-corps"></div></div>
@@ -797,6 +808,15 @@ function comparaison(S,T){
   const nom=new Date(+pm.slice(0,4),+pm.slice(5)-1,1).toLocaleDateString('fr-FR',{month:'long'});
   const di=S.inscriptions-P.inscriptions;
   return`<div class="cmp">Par rapport à ${enCours?'la même période en '+nom:nom} : <b>${evol(T,TP)}</b> d'encaissements (${eur(TP)}) · <b>${di>=0?'+':'−'}${Math.abs(di)}</b> inscription${Math.abs(di)>1?'s':''} (${P.inscriptions})</div>`}
+
+// Résumé du jour (direction) : 3 grosses cartes en haut de Mes chiffres, pour le jour choisi dans « La journée ».
+function resumeJour(ag,r){const auj=jour===today(),[y,m,d]=jour.split('-'),titre=auj?'Aujourd\'hui':new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const etat=r?`<span class="ok">✓ récap reçu${r.par?' · envoyé par '+esc(r.par):''}</span>`:`<span class="no">${auj?'pas encore de récap':'pas de récap ce jour-là'}</span>`;
+  const T=r?tot(r):0,cpf=r?.cpf||0,h=r?Object.values(r.heures||{}).reduce((a,b)=>a+(+b||0),0):0,nm=r?Object.values(r.heures||{}).filter(x=>x>0).length:0,ins=r?.inscriptions||0;
+  return`<div class="res-h"><b>${esc(titre)}</b>${etat}</div>
+  <div class="res-big"><small>Encaissé ${auj?'aujourd\'hui':'ce jour-là'} (sans le CPF)</small><b>${eur(T)}</b><span class="cpf">CPF à part : <strong>${eur(cpf)}</strong></span></div>
+  <div class="res-duo"><div class="res-mini" style="background:var(--ins)"><small><svg viewBox="0 0 24 24" aria-hidden="true">${ICO_P.insc_b}</svg>Inscriptions</small><b>${ins}</b><div class="d">${PERMIS.map(p=>`${p.k==='insc_bsr'?'AM':p.c} ${r?.[p.k]||0}`).join(' · ')}</div></div>
+  <div class="res-mini" style="background:#5f6f86"><small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Heures moniteurs</small><b>${fmtH(h)}</b><div class="d">${nm} moniteur${nm>1?'s':''}</div></div></div>`}
 function renderJour2(){
   const [y,m,d]=jour.split('-');
   $('j-l').textContent=new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
@@ -807,6 +827,7 @@ function renderJour2(){
     <div style="margin-top:10px">${blocIns(r,'Inscriptions du jour')}</div>
     ${listeTotaux({...r,sortEsp:totSorties(r.sorties).esp},'Total de tout','Net de la journée')}${r.heures&&Object.keys(r.heures).length?`<p class="jh">Heures : ${Object.entries(r.heures).map(([id,h])=>`${esc((monsDe(r.agence).find(m=>m.id===id)||{nom:'Moniteur retiré'}).nom)} <b>${fmtH(h)}</b>`).join(' · ')}</p>`:''}${listeSorties(r.sorties)}${r.note?`<p class="note">« ${esc(r.note)} »</p>`:''}<button type="button" class="soft modif" data-edit="${esc(id)}">Modifier / ajouter des paiements</button></div>`}).join('');
   $('j-corps').innerHTML=h||'<p class="empty">Aucune agence.</p>';
+  $('t-resume').innerHTML=resumeJour(f,rs.find(x=>x.agence===f));
 }
 const jourDecale=n=>{const [y,m,d]=jour.split('-').map(Number),x=new Date(y,m-1,d+n);jour=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
   if(jour.slice(0,7)!==mois){mois=jour.slice(0,7);recapsMois=[];renderTableau();ecouterMois()}else renderJour2()};
@@ -838,7 +859,7 @@ function camIns(S){const n=PERMIS.reduce((a,p)=>a+(S[p.k]||0),0);
 // Chiffres qui défilent : les gros chiffres montent jusqu'à leur valeur quand on arrive sur la page,
 // ou quand on change d'agence ou de mois (pas à chaque mise à jour en direct).
 let aDefiler=true;
-const CIBLES='#t-hero b,#m-hero b,.tl.all b,.tl.avec b,.insbloc .top b,.insbloc .case b,.pie-tot b,.mon .top b';
+const CIBLES='.res-big b,.res-mini b,#t-hero b,#m-hero b,.tl.all b,.tl.avec b,.insbloc .top b,.insbloc .case b,.pie-tot b,.mon .top b';
 function defiler(){if(!aDefiler)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){aDefiler=false;return}
   const els=[...document.querySelectorAll(CIBLES)].filter(e=>e.offsetParent&&e.children.length===0);
   const L=els.map(e=>{const t=e.textContent.trim();let m;
