@@ -301,6 +301,12 @@ details.sec>:not(summary){margin-left:18px;margin-right:18px}details.sec>:last-c
 .jc .d{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.jc .d i{font-style:normal;font-size:12px;border-radius:99px;padding:3px 9px;background:color-mix(in srgb,var(--ag,#9c7464) 12%,transparent);color:var(--ink)}
 .jc .s{font-size:12px;color:var(--mute);margin-top:6px}.jc .s:empty{display:none}
 .jc.tot{background:var(--ag,#9c7464)!important;color:#fff;border:0}.jc.tot .d i{background:rgb(255 255 255/.2);color:#fff}
+/* Coins moins arrondis : style plus net et plus « pro » */
+.card,details.sec{border-radius:14px!important}
+.res-big,.hero,.big,.jc.tot{border-radius:12px!important}
+.res-mini,.insbloc .case,.mon.mc,.tile,.insc,.sorties,.bil-c,.mbar-g,.jc,.calc,.paie .chp,.mesp,.colle{border-radius:10px!important}
+input,select,textarea{border-radius:10px!important}
+.res-mini,.res-big{overflow:hidden}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
