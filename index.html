@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f7f1ea,#17120f);--card:light-dark(#fffcf8,#231c18);--ink:light-dark(#3a2e28,#f4ebe2);--mute:light-dark(#9a8a7e,#b3a395);--line:light-dark(#ece2d6,#3a2f29);--dark:light-dark(#3a2e28,#efe3d6);--darkink:light-dark(#fffcf8,#1c1613);
---esp:light-dark(#8a9f78,#b5c7a3);--chq:light-dark(#c9a46a,#e2c48f);--cb:light-dark(#c98a7a,#e6ab9c);--vir:light-dark(#8f95a8,#b9bfd0);--cpf:light-dark(#a9826c,#d4b19c);--ok:light-dark(#7a9068,#b5c7a3);--wait:light-dark(#b8894f,#e2c48f);--err:light-dark(#b0584f,#e8a19f)}
+--esp:light-dark(#b39b82,#d6c1a8);--chq:light-dark(#c9a46a,#e2c48f);--cb:light-dark(#c98a7a,#e6ab9c);--vir:light-dark(#8f95a8,#b9bfd0);--cpf:light-dark(#a9826c,#d4b19c);--ok:light-dark(#a0784f,#dcb48a);--wait:light-dark(#b8894f,#e2c48f);--err:light-dark(#b0584f,#e8a19f)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2{margin:0;font-weight:400;line-height:1.1;font-family:"DM Serif Display",Georgia,serif}
@@ -796,7 +796,7 @@ function renderJour(){
 // ---------- mes chiffres ----------
 // Chaque agence a ses propres chiffres : jamais de total des agences ensemble.
 // Une couleur par agence, partout dans l'appli.
-const COUL_AG={tremblay:'#9c7464','paris-19':'#7f8f6e'},AUTRES=['#a8835a','#8f7a8c','#6f8a8a','#a3746f'];
+const COUL_AG={tremblay:'#9c7464','paris-19':'#8c7580'},AUTRES=['#a8835a','#7d6a72','#a3746f','#8a7b6c'];
 const coulAg=id=>COUL_AG[id]||AUTRES[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%AUTRES.length];
 const teinte=id=>{if(id)document.documentElement.style.setProperty('--ag',coulAg(id));else document.documentElement.style.removeProperty('--ag')};
 const majSeg=()=>{const v=$('t-agence').value;teinte(v);$('t-seg').innerHTML=agences.map(a=>`<button type="button" role="tab" data-ag="${esc(a.id)}" aria-selected="${a.id===v}">${esc(a.nom)}</button>`).join('')};
