@@ -252,6 +252,10 @@ body:has(#v-login:not([hidden])) header{display:none}
 #v-login .lg-t{text-align:center;font-size:30px}#v-login .lg-s{text-align:center;color:var(--mute);margin:4px 0 6px;font-size:14px}
 #v-login #l-go{background:linear-gradient(135deg,#8f6a5b,#c4a08e);border:0}
 @media (prefers-color-scheme:dark){body:has(#v-login:not([hidden])){background:linear-gradient(180deg,#2a211c,#3a2c25 55%,#5a4236) fixed}#v-login #lf{background:rgb(35 28 24/.86)}#v-login .route{opacity:.55}}
+.mbar{flex-basis:100%}.mbar-g{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;height:84px;align-items:end;background:rgb(255 255 255/.14);border-radius:14px;padding:10px 8px 4px}
+.mb{display:grid;grid-template-rows:1fr 13px;height:100%;align-items:end}.mb i{display:block;background:rgb(255 255 255/.55);border-radius:4px 4px 2px 2px;min-height:3px}.mb.cur i{background:#fff}.mb.fut i{background:rgb(255 255 255/.16)}
+.mb small{font-size:9px;text-align:center;opacity:.85;line-height:13px}
+.mbar-l{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.9;margin-top:8px;flex-wrap:wrap}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -938,12 +942,18 @@ function defiler(){if(!aDefiler)return;if(matchMedia('(prefers-reduced-motion: r
   if(!L.length)return;aDefiler=false;const t0=performance.now(),D=850;
   const pas=t=>{const k=Math.min(1,(t-t0)/D),q=1-Math.pow(1-k,3);L.forEach(x=>{if(!x.e.isConnected)return;x.e.textContent=k<1?x.f(x.n*q):x.t});if(k<1)requestAnimationFrame(pas)};
   requestAnimationFrame(pas)}
+
+// Une petite barre par jour dans « Le mois » (encaissé sans le CPF) ; aujourd'hui en blanc.
+function barresMois(rs){const [y,m]=mois.split('-').map(Number),n=new Date(y,m,0).getDate(),auj=today(),v=[];
+  for(let d=1;d<=n;d++){const id=mois+'-'+pad(d),r=rs.filter(x=>x.date===id);v.push({d,id,t:r.reduce((a,x)=>a+tot(x),0),fut:id>auj})}
+  const mx=Math.max(1,...v.map(x=>x.t)),best=v.reduce((a,x)=>x.t>a.t?x:a,{t:0});
+  return`<div class="mbar"><div class="mbar-g">${v.map(x=>`<div class="mb${x.id===auj?' cur':''}${x.fut?' fut':''}" title="${x.d} : ${eur(x.t)}"><i style="height:${(x.t/mx*100).toFixed(0)}%"></i><small>${x.d===1||x.d%5===0?x.d:''}</small></div>`).join('')}</div>${best.t?`<div class="mbar-l"><span>Meilleur jour : ${best.d} · ${eur(best.t)}</span>${mois===auj.slice(0,7)?'<span>Aujourd\'hui en blanc</span>':''}</div>`:''}</div>`}
 function renderTableau(){
   renderJour2();
   const [y,mo]=mois.split('-');
   $('t-mois-l').textContent=new Date(+y,+mo-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   const rs=filtres(),S=somme(rs),T=tot(S);
-  $('t-hero').innerHTML=`<div><small class="agt">${esc(nomAg($('t-agence').value))}</small><small>Encaissé ce mois-ci (sans le CPF)</small><b>${eur(T)}</b>${S.cpf?`<small class="net">CPF à part : <strong>${eur(S.cpf)}</strong></small>`:''}${S.remb||S.dep?`<small class="net">Net après remboursements et dépenses : <strong>${eur(T-S.remb-S.dep)}</strong></small>`:''}</div><div class="ins"><b>${S.inscriptions}</b><small>inscription${S.inscriptions>1?'s':''}</small><small class="det">${detIns(S)}</small></div>${comparaison(S,T)}`;
+  $('t-hero').innerHTML=`<div><small class="agt">${esc(nomAg($('t-agence').value))}</small><small>Encaissé ce mois-ci (sans le CPF)</small><b>${eur(T)}</b>${S.cpf?`<small class="net">CPF à part : <strong>${eur(S.cpf)}</strong></small>`:''}${S.remb||S.dep?`<small class="net">Net après remboursements et dépenses : <strong>${eur(T-S.remb-S.dep)}</strong></small>`:''}</div><div class="ins"><b>${S.inscriptions}</b><small>inscription${S.inscriptions>1?'s':''}</small><small class="det">${detIns(S)}</small></div>${comparaison(S,T)}${barresMois(rs)}`;
   $('t-tot-ag').textContent='· '+nomAg($('t-agence').value);
   $('t-totaux').innerHTML=blocIns(S,'Inscriptions du mois')+listeTotaux(S,'Total de tout','Net du mois')+(Object.keys(S.parType).length?`<div class="totx-h" style="margin-top:16px">Détail des sorties</div>${SORT_TYPES.filter(t=>S.parType[t.k]).map(t=>`<div class="tl moins"><span>${t.l}</span><b>− ${eur(S.parType[t.k])}</b></div>`).join('')}`:'');
   $('t-tiles').innerHTML=donut(S,T);
