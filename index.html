@@ -318,6 +318,9 @@ input,select,textarea{border-radius:10px!important}
 #t-mois-box{margin-top:12px}
 .mois-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mois-h select{width:auto;font:500 16px "DM Sans",sans-serif;padding:8px 14px;border-radius:99px!important;background:var(--card)}
+.res-heures{cursor:pointer}.res-hdet{display:none;margin-top:10px;border-top:1px solid rgb(255 255 255/.3);padding-top:8px}.res-heures.ouvert .res-hdet{display:block}
+.res-hdet span{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}.res-hdet b{font:700 13px Manrope,'DM Sans',sans-serif!important;margin:0!important;display:inline!important}
+
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -974,7 +977,7 @@ function resumeJour(ag,r){const auj=jour===today(),[y,m,d]=jour.split('-'),titre
   return`<div class="res-h"><b>${esc(titre)}</b>${etat}</div>
   <div class="res-big"><small>Encaissé ${auj?'aujourd\'hui':'ce jour-là'} (sans le CPF)</small><b>${eur(T)}</b><span class="cpf">CPF à part : <strong>${eur(cpf)}</strong></span></div>
   <div class="res-duo"><div class="res-mini" style="background:var(--ins)"><small><svg viewBox="0 0 24 24" aria-hidden="true">${ICO_P.insc_b}</svg>Inscriptions</small><b>${ins}</b><div class="d">${PERMIS.map(p=>`${p.k==='insc_bsr'?'AM':p.c} ${r?.[p.k]||0}`).join(' · ')}</div></div>
-  <div class="res-mini" style="background:#b9927c"><small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Heures moniteurs</small><b>${fmtH(h)}</b><div class="d">${nm} moniteur${nm>1?'s':''}</div></div></div>`}
+  <div class="res-mini res-heures" style="background:#b9927c" role="button" tabindex="0" aria-label="Voir les heures de chaque moniteur"><small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Heures moniteurs</small><b>${fmtH(h)}</b><div class="d">${nm} moniteur${nm>1?'s':''}${nm?' · touche pour voir':''}</div><div class="res-hdet">${r?Object.entries(r.heures||{}).filter(([,x])=>x>0).map(([id,x])=>`<span>${esc((monsDe(r.agence).find(m=>m.id===id)||{nom:'Moniteur retiré'}).nom)}<b>${fmtH(x)}</b></span>`).join(''):''}</div></div></div>`}
 
 // Glisser le doigt sur « La journée » : vers la gauche = jour suivant, vers la droite = jour précédent.
 (()=>{const zone=$('j-corps').closest('.card');let x0=null,y0=0;
@@ -984,6 +987,7 @@ function resumeJour(ag,r){const auj=jour===today(),[y,m,d]=jour.split('-'),titre
     const b=$(dx<0?'j-next':'j-prev');if(b.disabled)return;b.click();
     const c=$('j-corps');c.classList.remove('glg','gld');void c.offsetWidth;c.classList.add(dx<0?'glg':'gld')},{passive:true});
 })();
+$('t-resume').addEventListener('click',e=>{const c=e.target.closest('.res-heures');if(c)c.classList.toggle('ouvert')});
 function renderJour2(){
   if($('j-cal'))$('j-cal').value=jour;
   const [y,m,d]=jour.split('-');
@@ -993,7 +997,7 @@ function renderJour2(){
     if(!r)return`<div class="jag"><div class="top"><b>${esc(nomAg(id))}</b></div><p class="jno">Pas encore de récap ce jour-là.</p><button type="button" class="soft modif" data-edit="${esc(id)}">+ Remplir le récap de ce jour</button></div>`;
     return`<div class="jag"><div class="top"><b>${esc(nomAg(id))}</b><span>${r.par?'envoyé par '+esc(r.par):''}</span></div>
     <div style="margin-top:10px">${blocIns(r,'Inscriptions du jour')}</div>
-    ${listeTotaux({...r,sortEsp:totSorties(r.sorties).esp},'Total de tout','Net de la journée')}${r.heures&&Object.keys(r.heures).length?`<p class="jh">Heures : ${Object.entries(r.heures).map(([id,h])=>`${esc((monsDe(r.agence).find(m=>m.id===id)||{nom:'Moniteur retiré'}).nom)} <b>${fmtH(h)}</b>`).join(' · ')}</p>`:''}${listeSorties(r.sorties)}${r.note?`<p class="note">« ${esc(r.note)} »</p>`:''}<button type="button" class="soft modif" data-edit="${esc(id)}">Modifier / ajouter des paiements</button></div>`}).join('');
+    ${listeTotaux({...r,sortEsp:totSorties(r.sorties).esp},'Total de tout','Net de la journée')}${listeSorties(r.sorties)}${r.note?`<p class="note">« ${esc(r.note)} »</p>`:''}<button type="button" class="soft modif" data-edit="${esc(id)}">Modifier / ajouter des paiements</button></div>`}).join('');
   $('j-corps').innerHTML=h||'<p class="empty">Aucune agence.</p>';
   $('t-resume').innerHTML=resumeJour(f,rs.find(x=>x.agence===f));
 }
