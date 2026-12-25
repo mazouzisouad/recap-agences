@@ -252,6 +252,8 @@ body:has(#v-login:not([hidden])) header{display:none}
 #v-login .lg-t{text-align:center;font-size:30px}#v-login .lg-s{text-align:center;color:var(--mute);margin:4px 0 6px;font-size:14px}
 #v-login #l-go{background:linear-gradient(135deg,#8f6a5b,#c4a08e);border:0}
 @media (prefers-color-scheme:dark){body:has(#v-login:not([hidden])){background:linear-gradient(180deg,#2a211c,#3a2c25 55%,#5a4236) fixed}#v-login #lf{background:rgb(35 28 24/.86)}#v-login .route{opacity:.55}}
+section.glisse{animation:glisse .32s ease-out}
+@keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
 #bravo.on{opacity:1;visibility:visible}
 #bravo .rond{width:132px;height:132px;border-radius:50%;background:var(--ok);display:grid;place-content:center;transform:scale(.4);transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
@@ -475,7 +477,7 @@ let mois=today().slice(0,7);
 
 // ---------- écrans ----------
 const ECRANS=['login','refus','saisie','tableau','moniteurs','reglages'];
-function montrer(v){if(v==='tableau'&&role==='patronne')setTimeout(renderJour,900);$('chargement').hidden=true;if(['tableau','moniteurs'].includes(v)){aDefiler=true;requestAnimationFrame(()=>requestAnimationFrame(defiler))}ECRANS.forEach(x=>$('v-'+x).hidden=x!==v);$('t-haut').hidden=!['tableau','moniteurs'].includes(v);['saisie','tableau','moniteurs','reglages'].forEach(x=>{const a=$('n-'+x);x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+function montrer(v){{const el=$('v-'+v);if(el&&el.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.remove('glisse');void el.offsetWidth;el.classList.add('glisse')}}if(v==='tableau'&&role==='patronne')setTimeout(renderJour,900);$('chargement').hidden=true;if(['tableau','moniteurs'].includes(v)){aDefiler=true;requestAnimationFrame(()=>requestAnimationFrame(defiler))}ECRANS.forEach(x=>$('v-'+x).hidden=x!==v);$('t-haut').hidden=!['tableau','moniteurs'].includes(v);['saisie','tableau','moniteurs','reglages'].forEach(x=>{const a=$('n-'+x);x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
 function route(){
   if(!role)return;
   let v=location.hash.slice(1);
