@@ -427,7 +427,7 @@ let mois=today().slice(0,7);
 
 // ---------- écrans ----------
 const ECRANS=['login','refus','saisie','tableau','moniteurs','reglages'];
-function montrer(v){$('chargement').hidden=true;ECRANS.forEach(x=>$('v-'+x).hidden=x!==v);$('t-haut').hidden=!['tableau','moniteurs'].includes(v);['saisie','tableau','moniteurs','reglages'].forEach(x=>{const a=$('n-'+x);x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+function montrer(v){$('chargement').hidden=true;if(['tableau','moniteurs'].includes(v)){aDefiler=true;requestAnimationFrame(()=>requestAnimationFrame(defiler))}ECRANS.forEach(x=>$('v-'+x).hidden=x!==v);$('t-haut').hidden=!['tableau','moniteurs'].includes(v);['saisie','tableau','moniteurs','reglages'].forEach(x=>{const a=$('n-'+x);x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
 function route(){
   if(!role)return;
   let v=location.hash.slice(1);
@@ -785,7 +785,7 @@ const COUL_AG={tremblay:'#3b5a80','paris-19':'#3f6e4a'},AUTRES=['#8a5a3c','#6b4f
 const coulAg=id=>COUL_AG[id]||AUTRES[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%AUTRES.length];
 const teinte=id=>{if(id)document.documentElement.style.setProperty('--ag',coulAg(id));else document.documentElement.style.removeProperty('--ag')};
 const majSeg=()=>{const v=$('t-agence').value;teinte(v);$('t-seg').innerHTML=agences.map(a=>`<button type="button" role="tab" data-ag="${esc(a.id)}" aria-selected="${a.id===v}">${esc(a.nom)}</button>`).join('')};
-$('t-seg').addEventListener('click',e=>{const b=e.target.closest('[data-ag]');if(!b)return;$('t-agence').value=b.dataset.ag;majSeg();renderTableau()});
+$('t-seg').addEventListener('click',e=>{const b=e.target.closest('[data-ag]');if(!b)return;aDefiler=true;$('t-agence').value=b.dataset.ag;majSeg();renderTableau()});
 const filtres=()=>{const f=$('t-agence').value;return recapsMois.filter(r=>r.agence===f)};
 const somme=rs=>{const S={inscriptions:0,remb:0,dep:0,sortEsp:0,parType:{}};MODES.forEach(m=>S[m.k]=0);PERMIS.forEach(p=>S[p.k]=0);rs.forEach(r=>{S.inscriptions+=r.inscriptions||0;S.remb+=r.remb||0;S.dep+=r.dep||0;(r.sorties||[]).forEach(x=>{S.parType[x.type]=(S.parType[x.type]||0)+(+x.montant||0);if(x.mode==='especes')S.sortEsp+=+x.montant||0});PERMIS.forEach(p=>S[p.k]+=r[p.k]||0);MODES.forEach(m=>S[m.k]+=r[m.k]||0)});return S};
 let jour=today(),recapsPrec=[],precPour='';
@@ -834,6 +834,21 @@ const blocIns=(S,t)=>`<div class="insbloc"><div class="top"><span>${t}</span><b>
 function donut(S,T){return camembert(HORS_CPF().map(m=>({l:m.l,c:`var(--${m.c})`,v:S[m.k]||0})),T,court,'Encaissé (sans le CPF)',eur(T))+`<div class="tl cpfa" style="--c:var(--cpf)"><span>Total CPF du mois <small style="font-weight:400;color:var(--mute)">(à part)</small></span><b>${eur(S.cpf||0)}</b></div>`}
 function camIns(S){const n=PERMIS.reduce((a,p)=>a+(S[p.k]||0),0);
   return camembert(PERMIS.map(p=>({l:p.k==='insc_bsr'?'AM (BSR)':p.c,c:COUL_PERMIS[p.k],v:S[p.k]||0})),n,v=>v+' élève'+(v>1?'s':''),'Inscriptions',n+' élève'+(n>1?'s':''))}
+
+// Chiffres qui défilent : les gros chiffres montent jusqu'à leur valeur quand on arrive sur la page,
+// ou quand on change d'agence ou de mois (pas à chaque mise à jour en direct).
+let aDefiler=true;
+const CIBLES='#t-hero b,#m-hero b,.tl.all b,.tl.avec b,.insbloc .top b,.insbloc .case b,.pie-tot b,.mon .top b';
+function defiler(){if(!aDefiler)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){aDefiler=false;return}
+  const els=[...document.querySelectorAll(CIBLES)].filter(e=>e.offsetParent&&e.children.length===0);
+  const L=els.map(e=>{const t=e.textContent.trim();let m;
+    if(/€$/.test(t)){const n=parseFloat(t.replace(/[^\d,-]/g,'').replace(',','.'));if(isFinite(n))return{e,t,n,f:eur}}
+    if((m=t.match(/^(\d+) h(?: (\d{2}))?$/)))return{e,t,n:+m[1]+(m[2]?+m[2]/60:0),f:x=>fmtH(Math.round(x*2)/2)};
+    if((m=t.match(/^(\d+)( élèves?)?$/)))return{e,t,n:+m[1],f:x=>Math.round(x)+(m[2]?(Math.round(x)>1?' élèves':' élève'):'')};
+    return null}).filter(x=>x&&x.n);
+  if(!L.length)return;aDefiler=false;const t0=performance.now(),D=850;
+  const pas=t=>{const k=Math.min(1,(t-t0)/D),q=1-Math.pow(1-k,3);L.forEach(x=>{if(!x.e.isConnected)return;x.e.textContent=k<1?x.f(x.n*q):x.t});if(k<1)requestAnimationFrame(pas)};
+  requestAnimationFrame(pas)}
 function renderTableau(){
   renderJour2();
   const [y,mo]=mois.split('-');
@@ -851,9 +866,10 @@ function renderTableau(){
     (rs.length?`<tfoot><tr><td><b>Total</b></td><td class="l"></td><td><b>${S.inscriptions}</b></td>${PERMIS.map(p=>`<td><b>${S[p.k]}</b></td>`).join('')}${HORS_CPF().map(m=>`<td><b>${eur(S[m.k])}</b></td>`).join('')}<td><b>${eur(T)}</b></td><td><b>${eur(S.cpf)}</b></td><td><b>${eur(S.remb)}</b></td><td><b>${eur(S.dep)}</b></td><td><b>${eur(T-S.remb-S.dep)}</b></td><td class="l"></td><td class="l"></td></tr></tfoot>`:'');
   $('t-bilan').innerHTML=bilan($('t-agence').value,S,T);
   renderMoniteurs();
+  requestAnimationFrame(defiler);
 }
 $('t-agence').addEventListener('change',renderTableau);
-const decale=n=>{const [y,m]=mois.split('-').map(Number),d=new Date(y,m-1+n,1);mois=d.getFullYear()+'-'+pad(d.getMonth()+1);jour=mois===today().slice(0,7)?today():mois+'-01';recapsMois=[];renderTableau();ecouterMois()};
+const decale=n=>{aDefiler=true;const [y,m]=mois.split('-').map(Number),d=new Date(y,m-1+n,1);mois=d.getFullYear()+'-'+pad(d.getMonth()+1);jour=mois===today().slice(0,7)?today():mois+'-01';recapsMois=[];renderTableau();ecouterMois()};
 $('t-prev').addEventListener('click',()=>decale(-1));$('t-next').addEventListener('click',()=>decale(1));
 $('t-copy').addEventListener('click',async()=>{
   const rs=[...filtres()].sort((a,b)=>a.date.localeCompare(b.date)),v=n=>String(n||0).replace('.',',');
