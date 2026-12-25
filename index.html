@@ -310,6 +310,13 @@ details.sec>:not(summary){margin-left:18px;margin-right:18px}details.sec>:last-c
 .res-mini,.insbloc .case,.mon.mc,.tile,.insc,.sorties,.bil-c,.mbar-g,.jc,.calc,.paie .chp,.mesp,.colle{border-radius:10px!important}
 input,select,textarea{border-radius:10px!important}
 .res-mini,.res-big{overflow:hidden}
+.day-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.day-nav[hidden],.mois-sel[hidden]{display:none}
+.day-nav button{width:46px;min-height:46px;padding:0;font-size:20px;flex:none}
+.dn-m{text-align:center;flex:1}.dn-m b{display:block;font:400 22px/1.15 "DM Serif Display",serif}.dn-m b::first-letter{text-transform:uppercase}.dn-m em{font-style:normal;font-size:12px;color:var(--mute)}
+#t-mois-box{margin-top:12px}
+.mois-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mois-h select{width:auto;font:500 14px "DM Sans",sans-serif;padding:8px 14px;border-radius:99px!important;background:var(--card)}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -403,18 +410,19 @@ section.glisse{animation:glisse .32s ease-out}
 <!-- TABLEAU (patronne) -->
 <div id="t-haut" hidden>
 <div class="card">
-<div class="mois-sel"><span class="ms-l"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Mois affiché</span><select id="t-mois-sel" aria-label="Choisir le mois"></select><b id="t-mois-l" hidden></b><button type="button" id="t-prev" hidden></button><button type="button" id="t-next" hidden></button></div>
 <div class="seg" id="t-seg" role="tablist" aria-label="Agence"></div><select id="t-agence" hidden aria-hidden="true"></select>
+<div class="day-nav" id="t-day"><button type="button" class="soft" id="j-prev" aria-label="Jour précédent">‹</button><div class="dn-m"><b id="j-l"></b><em>Jour affiché</em></div><button type="button" class="soft" id="j-next" aria-label="Jour suivant">›</button></div>
+<div class="mois-sel" id="t-mois-box"><span class="ms-l"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Mois affiché</span><select id="t-mois-sel" aria-label="Choisir le mois"></select><b id="t-mois-l" hidden></b><button type="button" id="t-prev" hidden></button><button type="button" id="t-next" hidden></button></div>
 </div>
 </div>
 <section id="v-tableau" hidden>
 <div class="col-g">
 <div id="t-resume"></div>
 <div class="card"><h2>La journée</h2>
-<div class="month"><button type="button" class="soft" id="j-prev" aria-label="Jour précédent">‹</button><b id="j-l" style="font-size:21px"></b><button type="button" class="soft" id="j-next" aria-label="Jour suivant">›</button></div>
+
 <div id="j-corps"></div></div>
 </div>
-<div class="col-d"><h2 style="margin:26px 4px 0">Le mois</h2>
+<div class="col-d"><h2 class="mois-h" style="margin:26px 4px 0">Le mois <select id="t-mois-sel2" aria-label="Choisir le mois"></select></h2>
 <div class="hero" id="t-hero"></div>
 <div class="card donut-card" style="margin-top:14px"><h2>Répartition des paiements</h2><div id="t-tiles"></div></div>
 <div class="card donut-card" style="margin-top:14px"><h2>Répartition des inscriptions</h2><div id="t-cam-ins"></div></div>
@@ -543,7 +551,7 @@ let mois=today().slice(0,7);
 
 // ---------- écrans ----------
 const ECRANS=['login','refus','saisie','tableau','moniteurs','reglages'];
-function montrer(v){{const el=$('v-'+v);if(el&&el.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.remove('glisse');void el.offsetWidth;el.classList.add('glisse')}}if(v==='tableau'&&role==='patronne')setTimeout(renderJour,900);$('chargement').hidden=true;if(['tableau','moniteurs'].includes(v)){aDefiler=true;requestAnimationFrame(()=>requestAnimationFrame(defiler))}ECRANS.forEach(x=>$('v-'+x).hidden=x!==v);$('t-haut').hidden=!['tableau','moniteurs'].includes(v);['saisie','tableau','moniteurs','reglages'].forEach(x=>{const a=$('n-'+x);x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+function montrer(v){{const el=$('v-'+v);if(el&&el.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.remove('glisse');void el.offsetWidth;el.classList.add('glisse')}}if(v==='tableau'&&role==='patronne')setTimeout(renderJour,900);$('chargement').hidden=true;if(['tableau','moniteurs'].includes(v)){aDefiler=true;requestAnimationFrame(()=>requestAnimationFrame(defiler))}ECRANS.forEach(x=>$('v-'+x).hidden=x!==v);$('t-haut').hidden=!['tableau','moniteurs'].includes(v);$('t-day').hidden=v!=='tableau';$('t-mois-box').hidden=v!=='moniteurs';['saisie','tableau','moniteurs','reglages'].forEach(x=>{const a=$('n-'+x);x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
 function route(){
   if(!role)return;
   let v=location.hash.slice(1);
@@ -1065,8 +1073,8 @@ const allerMois=m=>{aDefiler=true;mois=m;jour=mois===today().slice(0,7)?today():
 function majMoisSel(){const sel=$('t-mois-sel');if(!sel)return;const [y,m]=today().slice(0,7).split('-').map(Number),L=[];
   for(let i=0;i<24;i++){const d=new Date(y,m-1-i,1),v=d.getFullYear()+'-'+pad(d.getMonth()+1);L.push(v)}
   if(!L.includes(mois))L.unshift(mois);
-  sel.innerHTML=L.map(v=>`<option value="${v}"${v===mois?' selected':''}>${new Date(+v.slice(0,4),+v.slice(5)-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())}</option>`).join('')}
-$('t-mois-sel').addEventListener('change',e=>allerMois(e.target.value));
+  const opts=L.map(v=>`<option value="${v}"${v===mois?' selected':''}>${new Date(+v.slice(0,4),+v.slice(5)-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())}</option>`).join('');sel.innerHTML=opts;$('t-mois-sel2').innerHTML=opts}
+$('t-mois-sel').addEventListener('change',e=>allerMois(e.target.value));$('t-mois-sel2').addEventListener('change',e=>allerMois(e.target.value));
 const decale=n=>{aDefiler=true;const [y,m]=mois.split('-').map(Number),d=new Date(y,m-1+n,1);mois=d.getFullYear()+'-'+pad(d.getMonth()+1);jour=mois===today().slice(0,7)?today():mois+'-01';recapsMois=[];renderTableau();ecouterMois()};
 $('t-prev').addEventListener('click',()=>decale(-1));$('t-next').addEventListener('click',()=>decale(1));
 $('t-copy').addEventListener('click',async()=>{
