@@ -53,6 +53,15 @@ service cloud.firestore {
         && request.resource.data.date is string && duJour(request.resource.data.date)
         && id == request.resource.data.agence + '_' + request.resource.data.date;
     }
+    match /recap_passation/{ag} {
+      allow read, write: if proprietaire();
+      allow get: if secretaireRecap() && ag == agenceRecap();
+      allow create, update: if secretaireRecap() && ag == agenceRecap()
+        && request.resource.data.keys().hasOnly(['texte', 'par', 'date', 'fait'])
+        && texteRecap('texte', 600) && texteRecap('par', 60)
+        && request.resource.data.date is string
+        && (!('fait' in request.resource.data) || request.resource.data.fait is bool);
+    }
     match /recap_paie/{id} {
       allow read, write: if proprietaire();
     }
