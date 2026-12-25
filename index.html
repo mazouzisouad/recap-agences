@@ -195,6 +195,9 @@ details[open] summary::before{content:"–"}
 .seg button{flex:1;min-height:48px;background:transparent;color:var(--mute);font-size:16px}
 .seg button[aria-selected=true]{background:var(--ag,var(--dark));color:#fff}
 .agt{display:block;font:400 22px/1.1 "DM Serif Display",serif;margin-bottom:6px}
+.mois-sel{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mois-sel .ms-l{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap}.mois-sel .ms-l svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mois-sel select{width:auto;flex:1;max-width:230px;font:400 20px 'DM Serif Display',serif;text-align:center;padding:10px 14px}
 .month{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .month b{font:400 26px/1.1 "DM Serif Display",serif;text-transform:capitalize;text-align:center;flex:1}
 .month button{width:46px;min-height:46px;padding:0;font-size:20px}
@@ -400,7 +403,7 @@ section.glisse{animation:glisse .32s ease-out}
 <!-- TABLEAU (patronne) -->
 <div id="t-haut" hidden>
 <div class="card">
-<div class="month"><button type="button" class="soft" id="t-prev" aria-label="Mois précédent">‹</button><b id="t-mois-l"></b><button type="button" class="soft" id="t-next" aria-label="Mois suivant">›</button></div>
+<div class="mois-sel"><span class="ms-l"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Mois affiché</span><select id="t-mois-sel" aria-label="Choisir le mois"></select><b id="t-mois-l" hidden></b><button type="button" id="t-prev" hidden></button><button type="button" id="t-next" hidden></button></div>
 <div class="seg" id="t-seg" role="tablist" aria-label="Agence"></div><select id="t-agence" hidden aria-hidden="true"></select>
 </div>
 </div>
@@ -1032,6 +1035,7 @@ function barresMois(rs){const [y,m]=mois.split('-').map(Number),n=new Date(y,m,0
   const mx=Math.max(1,...v.map(x=>x.t)),best=v.reduce((a,x)=>x.t>a.t?x:a,{t:0});
   return`<div class="mbar"><div class="mbar-g">${v.map(x=>`<div class="mb${x.id===auj?' cur':''}${x.fut?' fut':''}" title="${x.d} : ${eur(x.t)}"><i style="height:${(x.t/mx*100).toFixed(0)}%"></i><small>${x.d===1||x.d%5===0?x.d:''}</small></div>`).join('')}</div>${best.t?`<div class="mbar-l"><span>Meilleur jour : ${best.d} · ${eur(best.t)}</span>${mois===auj.slice(0,7)?'<span>Aujourd\'hui en blanc</span>':''}</div>`:''}</div>`}
 function renderTableau(){
+  majMoisSel();
   renderJour2();
   const [y,mo]=mois.split('-');
   $('t-mois-l').textContent=new Date(+y,+mo-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
@@ -1056,6 +1060,13 @@ function renderTableau(){
   requestAnimationFrame(defiler);
 }
 $('t-agence').addEventListener('change',renderTableau);
+// Choix du mois dans une liste (plus de flèches en haut, pour ne pas confondre avec les jours).
+const allerMois=m=>{aDefiler=true;mois=m;jour=mois===today().slice(0,7)?today():mois+'-01';recapsMois=[];renderTableau();ecouterMois()};
+function majMoisSel(){const sel=$('t-mois-sel');if(!sel)return;const [y,m]=today().slice(0,7).split('-').map(Number),L=[];
+  for(let i=0;i<24;i++){const d=new Date(y,m-1-i,1),v=d.getFullYear()+'-'+pad(d.getMonth()+1);L.push(v)}
+  if(!L.includes(mois))L.unshift(mois);
+  sel.innerHTML=L.map(v=>`<option value="${v}"${v===mois?' selected':''}>${new Date(+v.slice(0,4),+v.slice(5)-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())}</option>`).join('')}
+$('t-mois-sel').addEventListener('change',e=>allerMois(e.target.value));
 const decale=n=>{aDefiler=true;const [y,m]=mois.split('-').map(Number),d=new Date(y,m-1+n,1);mois=d.getFullYear()+'-'+pad(d.getMonth()+1);jour=mois===today().slice(0,7)?today():mois+'-01';recapsMois=[];renderTableau();ecouterMois()};
 $('t-prev').addEventListener('click',()=>decale(-1));$('t-next').addEventListener('click',()=>decale(1));
 $('t-copy').addEventListener('click',async()=>{
