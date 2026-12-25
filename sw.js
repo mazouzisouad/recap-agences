@@ -1,8 +1,8 @@
 // Mode hors connexion : garde une copie de l'appli sur le téléphone pour qu'elle
 // s'ouvre même sans réseau. Les données (récaps) sont gérées à part par Firebase,
 // qui met les envois en attente et les expédie dès que la connexion revient.
-const CACHE = 'recap-v2';
-const FICHIERS = ['./', 'index.html', 'config.js', 'icon.svg', 'manifest.webmanifest',
+const CACHE = 'recap-v3';
+const FICHIERS = ['./', 'index.html', 'config.js', 'icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest',
   'vendor/firebase/firebase-app-compat.js', 'vendor/firebase/firebase-auth-compat.js', 'vendor/firebase/firebase-firestore-compat.js'];
 const POLICES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
